@@ -6,6 +6,8 @@ Each release lists **Migration** steps when a project needs to do more than run 
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-08
+
 ### Changed
 - **A worktree belongs to a chat while it works, not to a ticket, so a big repository isn't copied once per ticket.** Before, a worktree stayed on its ticket's branch until that ticket shipped, and each new chat made a new copy, so the copies (with their installed dependencies, 1–2 GB each) grew with every ticket waiting for the owner's test. Now each issue still gets its own branch, but:
   - at the handover (UAT plan, spec, assessment, spike, verdict or PR) the chat runs `haam.py worktree release`. It refuses while anything is unsaved or unpushed, then leaves the folder at the latest `main` and marks it free, so the branch is free too (for `/test`, or a rework in any worktree);
@@ -571,7 +573,8 @@ First public release.
 - Setup tool `haam.py`: `install`, `update`, `config`, `agents`, `github`, `linear`, `invite`, `dev`, `doctor`, `version`, with version tracking in `haam.lock.json`.
 - Docs: methodology, gates, adoption guide, per-agent setup, GitHub and Linear setup, developer onboarding, templates (idea, bug, assessment, spec, UAT plan, ADR).
 
-[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.20.0...HEAD
+[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.21.0...HEAD
+[1.21.0]: https://github.com/jorgedpl/haam-kit/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/jorgedpl/haam-kit/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/jorgedpl/haam-kit/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/jorgedpl/haam-kit/compare/v1.17.0...v1.18.0

@@ -99,6 +99,7 @@ As duas revisões por IA rodam com um único segredo do repositório, adicionado
 | `deploy_approval` | `each`: todo deploy espera a sua aprovação | `automatic`: o seu plano não consegue segurar deploys (§1), ou você escolheu `uat: always` | Uma mudança integrada vai para o ar sem uma última olhada |
 | `worktree_cleanup` | `after-ship` | `manual`: você prefere limpar os worktrees você mesmo | Espaço em disco |
 | `worktree_dir` | `.claude/worktrees` | uma pasta irmã (por exemplo `../connect-wt`) quando você quer as cópias dos agentes fora do repositório | Os caminhos em `/work` e `doctor` a seguem |
+| `max_worktrees` | `0`: sem teto; os chats reutilizam os worktrees livres de qualquer forma | o máximo de chats que você usa ao mesmo tempo, num repositório grande (cada cópia com suas dependências ocupa gigabytes) | No teto, um chat novo espera até um ficar livre |
 
 A via sem UAT só faz merge sozinha no GitHub Projects, com o segredo `HAAM_PROJECT_TOKEN`, `ci: every-pr` e `review: github`. Caso contrário, você mesmo coloca esses PRs em produção.
 

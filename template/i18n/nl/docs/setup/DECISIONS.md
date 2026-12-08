@@ -99,6 +99,7 @@ De twee AI-reviews draaien met één repository-secret, die de product owner in 
 | `deploy_approval` | `each`: elke deploy wacht op je goedkeuring | `automatic`: je abonnement kan deploys niet laten wachten (§1), of je koos `uat: always` | Een gemergede wijziging gaat live zonder laatste blik |
 | `worktree_cleanup` | `after-ship` | `manual`: je ruimt worktrees liever zelf op | Schijfruimte |
 | `worktree_dir` | `.claude/worktrees` | een naastgelegen map (bijv. `../connect-wt`) wanneer je de kopieën van de agents buiten de repository wilt | De paden in `/work` en `doctor` volgen die |
+| `max_worktrees` | `0`: geen plafond; chats hergebruiken vrije worktrees toch al | het grootste aantal chats dat je tegelijk draait, in een grote repository (elke kopie met haar afhankelijkheden neemt gigabytes in) | Bij het plafond wacht een nieuwe chat tot er een vrijkomt |
 
 De route zonder UAT merget alleen vanzelf op GitHub Projects, met de secret `HAAM_PROJECT_TOKEN`, `ci: every-pr` en `review: github`. Anders zet je die PR's zelf live.
 

@@ -40,7 +40,7 @@ Chaque conversation d'agent qui modifie des fichiers a besoin de son propre doss
 | **Claude Code (VS Code)** | Nouvel onglet de conversation : Cmd+Shift+Esc (Mac) / Ctrl+Shift+Esc (Windows/Linux), ou Command Palette → « Claude Code: Open in New Tab ». Tapez `/work` ; Claude se déplace tout seul dans un worktree. |
 | **Claude Code (terminal)** | `claude --worktree` (ou `-w <name>`), puis `/work`. |
 | **Application de bureau Claude** | Démarrez une session avec l'option **worktree**, puis `/work`. |
-| **Codex, Cursor, autres** | Utilisez l'option de worktree ou d'agents en parallèle propre à l'outil s'il en a une, puis `/work`. Sinon, tapez `/work` dans le dossier principal : il crée un worktree avec `haam.py worktree new` et vous dit quel dossier ouvrir dans une nouvelle fenêtre. |
+| **Codex, Cursor, autres** | Utilisez l'option de worktree ou d'agents en parallèle propre à l'outil s'il en a une, puis `/work`. Sinon, tapez `/work` dans le dossier principal : il donne un worktree à la conversation avec `haam.py worktree take` (un libre réutilisé, ou un nouveau) et vous dit quel dossier ouvrir dans une nouvelle fenêtre. |
 
 Les fichiers locaux qui ne sont pas dans Git (comme `.env`) sont copiés dans chaque nouveau worktree à partir de la liste de `.worktreeinclude`. Rangez les worktrees terminés avec `python3 tools/haam/haam.py worktree clean` (plan), puis `--apply`.
 

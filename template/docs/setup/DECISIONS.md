@@ -99,6 +99,7 @@ The two AI reviews run with one repository secret, added by the owner in their o
 | `deploy_approval` | `each`: every deploy waits for your approval | `automatic`: your plan can't hold deploys (§1), or you chose `uat: always` | A merged change goes live without a last look |
 | `worktree_cleanup` | `after-ship` | `manual`: you'd rather tidy worktrees yourself | Disk space |
 | `worktree_dir` | `.claude/worktrees` | a sibling folder (e.g. `../connect-wt`) when you want agent copies outside the repo | Paths in `/work` and `doctor` follow it |
+| `max_worktrees` | `0`: no cap; chats reuse free worktrees anyway | the most chats you run at once, in a big repository (each copy with its dependencies takes gigabytes) | At the cap a new chat waits for one to free |
 
 The no-UAT lane merges by itself only on GitHub Projects, with the `HAAM_PROJECT_TOKEN` secret, `ci: every-pr` and `review: github`. Otherwise you ship those PRs yourself.
 

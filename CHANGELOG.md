@@ -6,6 +6,18 @@ Each release lists **Migration** steps when a project needs to do more than run 
 
 ## [Unreleased]
 
+### Changed
+- **A worktree belongs to a chat while it works, not to a ticket, so a big repository isn't copied once per ticket.** Before, a worktree stayed on its ticket's branch until that ticket shipped, and each new chat made a new copy, so the copies (with their installed dependencies, 1–2 GB each) grew with every ticket waiting for the owner's test. Now each issue still gets its own branch, but:
+  - at the handover (UAT plan, spec, assessment, spike, verdict or PR) the chat runs `haam.py worktree release`. It refuses while anything is unsaved or unpushed, then leaves the folder at the latest `main` and marks it free, so the branch is free too (for `/test`, or a rework in any worktree);
+  - `haam.py worktree take` gives a chat a worktree: a free one first (its dependencies already installed), otherwise a new one. Run in a chat's own released worktree it keeps it, unless another chat took it meanwhile. Two chats starting together never get the same one. `/work`, `/next`, `/test`'s rework worker and epic slice workers use it;
+  - a worktree nobody marked (made by hand or by an agent tool) is reused once it has gone a day unused with nothing unsaved, nothing unpushed and no program in it;
+  - `worktree release <folder>` frees another worktree that still holds a branch a chat must rework, when no program runs in it and nothing would be lost;
+  - `worktree clean` keeps a free worktree for a week, for the next chat to reuse;
+  - `worktree status` and `list` show which worktrees are free.
+- **New setting `max_worktrees`** (Housekeeping, default 0: no cap): the most agent worktrees on a computer. At the cap, `take` exits 3 and names the chats holding them, and the new chat waits. In a big repository, set it to the most chats you run at once.
+
+**Migration:** none. Existing worktrees keep working. One that never ran `release` is reused once it has gone a day unused, or freed with `worktree release <folder>`.
+
 ## [1.20.0] - 2026-11-19
 
 Fixes and features from a busy test-first project with two Macs and many agent chats: its machine-lock and gate changes, brought up from its copy with their tests, and what its owner asked for next.

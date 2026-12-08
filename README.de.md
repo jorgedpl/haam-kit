@@ -81,7 +81,7 @@ Dateien, die du nie geändert hast, werden aktualisiert. Dateien, die du angepas
 | `local-ci ISSUE` | Owner | Mit `ci: local`: führt `make check` hier auf dem Commit des PR aus und meldet das Ergebnis (`ship` erledigt das für dich) |
 | `review ISSUE` | Agenten | Die beiden KI-Reviews in frischen lokalen Sitzungen, gemeldet als Status des PR (wenn die Reviews lokal laufen) |
 | `checkout-pr ISSUE`, `publish ISSUE --human`, `ship ISSUE... \| --all --human` | `/test` | Holt eine Änderung zum Testen auf diese Maschine; nach `pass` + `ship`: mergen, Deploy freigeben (einer für mehrere), warten, schließen |
-| `worktree status\|new\|prep\|list\|clean` | Agenten, alle | Ein Worktree pro Agenten-Chat; kopiert lokale Dateien laut `.worktreeinclude`; räumt fertige auf |
+| `worktree take\|release\|status\|new\|prep\|list\|clean` | Agenten, alle | Ein Worktree pro Agenten-Chat, von Ticket zu Ticket wiederverwendet (`release` bei jeder Übergabe, `take` nimmt einen freien, bevor ein neuer entsteht, bis `max_worktrees`); kopiert lokale Dateien laut `.worktreeinclude`; räumt fertige auf |
 | `invite --github USER [--linear-email EMAIL] [--apply]` | Admin | Lädt einen Developer ein (GitHub-Schreibrecht, kein Admin; Zugriff auf das Board oder das Linear-Team) |
 | `dev [--apply] [--run-checks]` | Developer | Prüft die Maschine, Commit-Hook, `.env` aus der Vorlage, Projekt-Checks |
 | `doctor [--role admin] [--check-updates]` | alle | Was erledigt ist, was fehlt und wer es tun muss |

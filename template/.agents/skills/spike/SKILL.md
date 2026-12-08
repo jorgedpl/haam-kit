@@ -35,7 +35,7 @@ So build fast, and be honest about what you built.
    - **Production code changed:** the list from step 4, or "none".
    - **Doing it properly:** rough size, risks, protected areas it would touch (`AGENTS.md` §4), and at least one other way to do it.
    - **Your recommendation:** discard it, rebuild it properly, or keep the code, and why. For an idea, also approve, park or reject.
-6. **Push it:** `git push -u origin spike/<…>`. Never open a PR. Then free the branch: `git switch --detach origin/main`.
+6. **Push it:** `git push -u origin spike/<…>`. Never open a PR. Then free the branch: in a worktree, `python3 tools/haam/haam.py worktree release` (it also frees the worktree for the next chat); in the main folder, `git switch --detach origin/main`.
 7. **Tracker:**
    - comment ``🧪 Spike ready to try · branch `spike/<…>` ``, then the 3–5 line summary, how to try it and your recommendation;
    - add label `spike-ready` (GitHub: `haam.py issue label <n> --add spike-ready`);

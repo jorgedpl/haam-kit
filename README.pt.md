@@ -26,7 +26,7 @@ Idea ─► Assess ─► [G1 Decide] ─► Spec ─► [G2 Ready] ─► Build
   - toda mudança que entra passa por todos os gates, e os protótipos nunca entram.
 - **Um guia de decisões** ([DECISIONS.md](template/i18n/pt/docs/setup/DECISIONS.md)): todas as escolhas que uma equipe faz ao adotar o HAAM, com uma recomendação para cada uma. Ele cobre as contas do GitHub e o plano de que você precisa, GitHub Projects ou Linear, as configurações, como dimensionar os limites de acordo com o seu tempo para testar e o que proteger. `/haam-setup` conduz você por ele.
 - **Um guia para o gerente de produto** ([PRODUCT-MANAGER.md](template/i18n/pt/docs/process/PRODUCT-MANAGER.md)): ritmo diário e semanal, como fazer a triagem, regras de prioridade com uma matriz de impacto × alcance para bugs, tamanhos saudáveis de fila, tudo isso com um agente (`/triage`) ou diretamente no GitHub Projects ou no Linear.
-- **Agentes em paralelo sem colisões**: abra uma nova janela de chat, digite `/work bugs`, e o agente recebe a própria cópia do projeto (um git worktree), pega o bug do topo e trabalha nele até chegar ao seu teste. Rode quantos quiser, em um computador ou em vários.
+- **Agentes em paralelo sem colisões**: abra uma nova janela de chat, digite `/work bugs`, e o agente recebe a própria cópia do projeto (um git worktree), pega o bug do topo e trabalha nele até chegar ao seu teste. As cópias são reutilizadas de ticket em ticket, então até um repositório grande é copiado uma vez por chat trabalhando ao mesmo tempo, não uma vez por ticket. Rode quantos quiser, em um computador ou em vários.
 - **Revisão de código em que ninguém corrige a própria prova**: varredura de segredos antes de cada commit e no CI, auditoria de dependências e dois revisores de IA independentes (spec/qualidade e segurança) que nunca viram o código ser escrito. Pessoas revisam as áreas protegidas e podem ter a palavra final.
 - **Gates garantidos pelo GitHub**, não pela confiança: regras de branch, verificações obrigatórias, um gate de label de UAT e aprovações de deploy, que valem seja qual for o agente ou a pessoa que está fazendo push.
 - **Documentação em sete idiomas:** inglês, espanhol, francês, alemão, italiano, holandês e português. Escolha um na instalação (`install --language es`) e os agentes também escreverão nele as specs, issues, planos de UAT e mensagens; comandos, labels e código continuam em inglês.
@@ -95,9 +95,11 @@ Cada chat de agente recebe a própria pasta, para que os chats nunca sobrescreva
 
 1. Abra uma nova janela de chat (Claude Code no VS Code: Cmd/Ctrl+Shift+Esc).
 2. Digite `/work bugs` (ou `/work features`, `/work specs`, `/work ideas`, ou apenas `/work`; Codex: `$work`).
-3. O agente passa para o próprio git worktree, copia arquivos locais como `.env`, reserva o item do topo do quadro, constrói e testa, abre o PR e entrega a você um plano de teste.
+3. O agente passa para um git worktree só dele (um livre, reutilizado com as dependências já instaladas, ou um novo), copia arquivos locais como `.env`, reserva o item do topo do quadro, constrói e testa, abre o PR e entrega a você um plano de teste.
 
 Repita para quantos agentes quiser, em qualquer computador com o projeto clonado. A reserva no quadro impede que dois agentes peguem a mesma issue, seja para construí-la, avaliá-la ou escrever a spec dela. O seu próprio chat fica na pasta principal, para ideias, decisões, testes e releases.
+
+**Repositório grande?** Cada worktree é uma cópia completa do projeto com as próprias dependências. Em cada entrega o agente libera o worktree e o chat seguinte o reutiliza, então as cópias num computador acompanham quantos chats trabalham ao mesmo tempo, não quantos tickets esperam o seu teste. Para pôr um teto, ajuste `max_worktrees` (`/haam-settings`): no teto, um chat novo espera e diz quais chats estão com as cópias.
 
 ## Escolher um tracker
 

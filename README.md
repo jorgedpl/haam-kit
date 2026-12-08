@@ -26,7 +26,7 @@ Idea ─► Assess ─► [G1 Decide] ─► Spec ─► [G2 Ready] ─► Build
   - every change that merges meets every gate, and prototypes never merge.
 - **A decisions guide** ([DECISIONS.md](template/docs/setup/DECISIONS.md)): every choice a team makes when it adopts HAAM, with a recommendation for each. It covers GitHub accounts and the plan you need, GitHub Projects or Linear, the settings, how to size the limits for your testing time, and what to protect. `/haam-setup` walks you through it.
 - **A guide for the product manager** ([PRODUCT-MANAGER.md](template/docs/process/PRODUCT-MANAGER.md)): daily and weekly rhythm, how to triage, priority rules with a bug impact × reach matrix, healthy queue sizes, done with an agent (`/triage`) or directly in GitHub Projects or Linear.
-- **Parallel agents without collisions**: open a new chat window, type `/work bugs`, and the agent gets its own copy of the project (a git worktree), picks the top bug and works it through to your test. Run as many as you like, on one computer or several.
+- **Parallel agents without collisions**: open a new chat window, type `/work bugs`, and the agent gets its own copy of the project (a git worktree), picks the top bug and works it through to your test. Copies are reused from ticket to ticket, so even a big repository is copied once per chat working at once, not once per ticket. Run as many as you like, on one computer or several.
 - **Code review where no one marks their own homework**: a secret scan before every commit and in CI, dependency audit, and two independent AI reviewers (spec/quality and security) that never saw the code being written. Humans review protected areas and can overrule.
 - **Gates enforced by GitHub**, not by trust: branch rules, required checks, a UAT label gate and deploy approvals, so they hold whatever agent or person is pushing.
 - **Docs in seven languages:** English, Spanish, French, German, Italian, Dutch and Portuguese. Choose one at install (`install --language es`) and agents write specs, issues, UAT plans and messages in it too; commands, labels and code stay in English.
@@ -95,9 +95,11 @@ Each agent chat gets its own folder, so chats never overwrite each other's work:
 
 1. Open a new chat window (Claude Code in VS Code: Cmd/Ctrl+Shift+Esc).
 2. Type `/work bugs` (or `/work features`, `/work specs`, `/work ideas`, or just `/work`; Codex: `$work`).
-3. The agent moves into its own git worktree, copies local files like `.env`, claims the top item on the board, builds and tests it, opens the PR and hands you a test plan.
+3. The agent moves into a git worktree of its own (a free one, reused with its dependencies installed, or a new one), copies local files like `.env`, claims the top item on the board, builds and tests it, opens the PR and hands you a test plan.
 
 Repeat for as many agents as you want, on any computer with the project cloned. The claim on the board stops two agents taking the same issue, whether to build it, assess it or write its spec. Your own chat stays in the main folder for ideas, decisions, testing and releases.
+
+**Big repository?** Each worktree is a full copy of the project with its own dependencies. At each handover the agent releases its worktree and the next chat reuses it, so the copies on a computer follow how many chats work at once, not how many tickets wait for your test. To cap them, set `max_worktrees` (`/haam-settings`): at the cap, a new chat waits and tells you which chats hold the copies.
 
 ## Choosing a tracker
 

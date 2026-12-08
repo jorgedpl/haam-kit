@@ -26,7 +26,7 @@ Idea ─► Assess ─► [G1 Decide] ─► Spec ─► [G2 Ready] ─► Build
   - jede Änderung, die gemergt wird, besteht jedes Gate, und Prototypen werden nie gemergt.
 - **Ein Leitfaden für Entscheidungen** ([DECISIONS.md](template/i18n/de/docs/setup/DECISIONS.md)): jede Entscheidung, die ein Team bei der Einführung von HAAM trifft, jeweils mit einer Empfehlung. Er behandelt GitHub-Konten und den nötigen Plan, GitHub Projects oder Linear, die Einstellungen, wie du die Limits auf deine Testzeit abstimmst und was du schützen solltest. `/haam-setup` führt dich durch.
 - **Ein Leitfaden für das Produktmanagement** ([PRODUCT-MANAGER.md](template/i18n/de/docs/process/PRODUCT-MANAGER.md)): täglicher und wöchentlicher Rhythmus, wie du triagierst, Prioritätsregeln mit einer Matrix aus Auswirkung × Reichweite für Bugs, gesunde Warteschlangengrößen, erledigt mit einem Agenten (`/triage`) oder direkt in GitHub Projects oder Linear.
-- **Parallele Agenten ohne Kollisionen**: Öffne ein neues Chatfenster, tippe `/work bugs`, und der Agent bekommt seine eigene Kopie des Projekts (einen Git-Worktree), nimmt sich den obersten Bug und arbeitet ihn bis zu deinem Test ab. Starte so viele, wie du willst, auf einem Computer oder auf mehreren.
+- **Parallele Agenten ohne Kollisionen**: Öffne ein neues Chatfenster, tippe `/work bugs`, und der Agent bekommt seine eigene Kopie des Projekts (einen Git-Worktree), nimmt sich den obersten Bug und arbeitet ihn bis zu deinem Test ab. Die Kopien werden von Ticket zu Ticket wiederverwendet, sodass selbst ein großes Repository einmal pro gleichzeitig arbeitendem Chat kopiert wird, nicht einmal pro Ticket. Starte so viele, wie du willst, auf einem Computer oder auf mehreren.
 - **Code-Review, bei dem niemand seine eigenen Hausaufgaben korrigiert**: ein Secret-Scan vor jedem Commit und in der CI, eine Prüfung der Abhängigkeiten und zwei unabhängige KI-Reviewer (Spec/Qualität und Sicherheit), die nie gesehen haben, wie der Code geschrieben wurde. Menschen prüfen geschützte Bereiche und können die Reviewer überstimmen.
 - **Gates, die GitHub durchsetzt**, nicht Vertrauen: Branch-Regeln, erforderliche Checks, ein UAT-Label-Gate und Deploy-Freigaben, damit sie halten, egal welcher Agent oder welche Person pusht.
 - **Doku in sieben Sprachen:** Englisch, Spanisch, Französisch, Deutsch, Italienisch, Niederländisch und Portugiesisch. Wähle eine bei der Installation (`install --language es`), und die Agenten schreiben auch Specs, Issues, UAT-Pläne und Nachrichten in dieser Sprache; Befehle, Labels und Code bleiben auf Englisch.
@@ -95,9 +95,11 @@ Jeder Agenten-Chat bekommt seinen eigenen Ordner, damit sich Chats nie gegenseit
 
 1. Öffne ein neues Chatfenster (Claude Code in VS Code: Cmd/Ctrl+Shift+Esc).
 2. Tippe `/work bugs` (oder `/work features`, `/work specs`, `/work ideas` oder einfach `/work`; Codex: `$work`).
-3. Der Agent wechselt in seinen eigenen Git-Worktree, kopiert lokale Dateien wie `.env`, beansprucht den obersten Eintrag auf dem Board, baut und testet ihn, öffnet den PR und gibt dir einen Testplan.
+3. Der Agent wechselt in einen eigenen Git-Worktree (einen freien, mit bereits installierten Abhängigkeiten wiederverwendet, oder einen neuen), kopiert lokale Dateien wie `.env`, beansprucht den obersten Eintrag auf dem Board, baut und testet ihn, öffnet den PR und gibt dir einen Testplan.
 
 Wiederhole das für so viele Agenten, wie du willst, auf jedem Computer, auf dem das Projekt geklont ist. Der Claim auf dem Board verhindert, dass zwei Agenten dasselbe Issue nehmen, egal ob sie es bauen, bewerten oder seine Spec schreiben. Dein eigener Chat bleibt im Hauptordner, für Ideen, Entscheidungen, Tests und Releases.
+
+**Großes Repository?** Jeder Worktree ist eine vollständige Kopie des Projekts mit eigenen Abhängigkeiten. Bei jeder Übergabe gibt der Agent seinen Worktree frei und der nächste Chat verwendet ihn wieder. So richtet sich die Zahl der Kopien auf einem Computer danach, wie viele Chats gleichzeitig arbeiten, nicht danach, wie viele Tickets auf deinen Test warten. Für eine Obergrenze setze `max_worktrees` (`/haam-settings`): An der Grenze wartet ein neuer Chat und sagt dir, welche Chats die Kopien belegen.
 
 ## Einen Tracker wählen
 

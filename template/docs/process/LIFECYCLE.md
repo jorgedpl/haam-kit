@@ -193,7 +193,7 @@ How to triage and choose priorities (levels, bug impact × reach, value/confiden
 | Product context | `docs/product/PRODUCT.md` | Humans |
 | Architecture map | `docs/product/ARCHITECTURE.md` | Agents keep it current |
 
-Assessments and specs live on the issue's branch and ship with the code, so most issues need one PR, not three. Docs-only PRs (epic briefs, split specs) are cheap: CI and the AI reviews skip them, and the UAT gate doesn't apply.
+Assessments and specs live on the issue's branch and ship with the code, so most issues need one PR, not three. Docs-only PRs (epic briefs, split specs) are cheap: CI and the AI reviews skip them, and the UAT gate doesn't apply. Someone still merges them: you, or, with `docs_merge: auto`, GitHub by itself when the PR holds only epic briefs, specs and assessments (never `docs/process/`, `docs/product/` or ADRs).
 
 ---
 

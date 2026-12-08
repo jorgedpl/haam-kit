@@ -25,7 +25,7 @@ Settings → **Rules → Rulesets** → New branch ruleset (of de klassieke Bran
 - ✅ Lineaire geschiedenis vereisen (optioneel, houdt de geschiedenis netjes)
 - **Bypass-lijst:** alleen repository-admins, **alleen voor pull requests** (nooit "always": agents werken onder de login van een mens, vaak die van een admin, en zouden anders direct naar `main` kunnen pushen). Dit is de noodomzeiling van niveau 2 in `docs/process/GATES.md`.
 
-**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` zet het aan): alleen gebruikt door de route zonder UAT, voor PR's waarvan je de issues met `uat:skip` hebt gemarkeerd. De gate zet het voor zo'n PR aan met de secret `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), en GitHub merget pas als elke verplichte check slaagt. Als je goedkeuringen vereist, wacht de route ook op een goedkeuring.
+**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` zet het aan): gebruikt door de route zonder UAT, voor PR's waarvan je de issues met `uat:skip` hebt gemarkeerd, en door de docs-route (`docs_merge: auto`), voor PR's met alleen epic-briefings, specs en beoordelingen. De gate zet het voor zo'n PR aan met de secret `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), en GitHub merget pas als elke verplichte check slaagt. Als je goedkeuringen vereist, wacht de route ook op een goedkeuring.
 
 ## 3. Code review en security
 

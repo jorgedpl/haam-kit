@@ -12,8 +12,11 @@
 # A pass belongs to the code that was tested: a push after it removes `uat-passed`,
 # unless the new head carries the owner's `uat` commit status (`haam.py publish`
 # posts it on exactly the commit they tested). Drafts included.
-# Docs-only PRs (docs/**, *.md) are exempt. Prototypes never merge, whatever the labels: not a spike/ branch, and
-# not files under prototypes/. Code kept from a prototype reaches main only through /spec and a normal branch, and
+# Docs-only PRs (docs/**, *.md) are exempt. The docs lane (the owner's setting `docs_merge: auto`, GitHub Projects): a
+# docs-only PR whose files are all epic briefs, specs or assessments (docs/epics/, docs/specs/, docs/assessments/) also
+# gets auto-merge, so it merges by itself once its checks pass; nothing agents read as rules (docs/process/,
+# docs/product/, ADRs in docs/decisions/, any .md outside docs/, a protected path) ever takes it.
+# Prototypes never merge, whatever the labels: not a spike/ branch, and not files under prototypes/. Code kept from a prototype reaches main only through /spec and a normal branch, and
 # never takes the no-UAT lane (its commits say "spike:").
 # Branch protection on `main` requires the status check named "release-gate".
 # ⛔ GITHUB RUNS main's copy OF THIS FILE: it triggers on `pull_request_target`, so a PR that edits it is still judged
@@ -110,6 +113,7 @@ jobs:
             // Settings come from the default branch, never from the PR (which its author controls).
             let tracker = '';
             let uatMode = 'owner-decides';   // the project's setting: owner-decides | always | bugs-skip
+            let docsMerge = 'owner';         // the project's setting: owner | auto (the docs lane)
             let protectedPaths = ['AGENTS.md', 'CLAUDE.md', '.agents/**', '.claude/**', '.cursor/**', '.codex/**', '.grok/**',
               '.gemini/**', '.github/**', 'tools/haam/**', 'haam.config.json', '.mcp.json', 'Makefile', 'scripts/**',
               '.githooks/**', '.gitleaks.toml', '.gitleaksignore'];
@@ -120,6 +124,7 @@ jobs:
               settings = cfg;
               tracker = cfg.tracker || '';
               uatMode = cfg.uat || 'owner-decides';
+              docsMerge = cfg.docs_merge || 'owner';
               if (Array.isArray(cfg.protected_paths)) protectedPaths = cfg.protected_paths;
             } catch (e) { core.warning(`Couldn't read haam.config.json: ${e.message}`); }
 
@@ -244,6 +249,22 @@ jobs:
               const spikeBranch = /^spike\//i.test(pr.head.ref);
               const prototypeFiles = paths.filter(f => /^prototypes\//i.test(f));
 
+              // The docs lane (docs_merge: auto on main, the owner's setting): a docs-only PR of epic briefs, specs and
+              // assessments merges by itself. Only those folders: everything agents read as rules (docs/process/,
+              // docs/product/, ADRs in docs/decisions/, AGENTS.md and the skills, any .md outside docs/) and every
+              // protected path stays the owner's to merge. An approved spec changed this way is still caught: the
+              // build PR's reviewer diffs docs/specs/ against the approved commit.
+              const docsLaneDirs = ['docs/epics/', 'docs/specs/', 'docs/assessments/'];
+              const outsideDocsLane = paths.filter(f => !docsLaneDirs.some(d => f.startsWith(d)));
+              const docsLane = docsOnly && docsMerge === 'auto' && tracker === 'github' && !spikeBranch &&
+                outsideDocsLane.length === 0 && touched.length === 0 && !labels.includes('human-review');
+              let docsWhy = '';
+              if (docsOnly && docsMerge === 'auto' && !docsLane) {
+                docsWhy = tracker !== 'github' ? 'the owner merges it (the docs lane needs GitHub Projects)'
+                  : outsideDocsLane.length ? `the owner merges it (${outsideDocsLane[0]} isn't a brief, spec or assessment)`
+                  : 'the owner merges it (protected areas)';
+              }
+
               // The no-UAT lane: every issue the PR is for is an open issue (not a PR) the owner marked uat:skip.
               let lane = false;
               let laneWhy = '';
@@ -305,7 +326,8 @@ jobs:
                 description = `prototypes/ never merges (${prototypeFiles[0]}): move what you keep into the production code`;
               } else if (docsOnly) {
                 state = 'success';
-                description = 'Docs-only change: UAT not required';
+                description = docsLane ? 'Docs-only change (briefs, specs, assessments): merges by itself (docs_merge: auto)'
+                  : docsWhy ? `Docs-only change: UAT not required; ${docsWhy}` : 'Docs-only change: UAT not required';
               } else if (passed.counts) {
                 state = 'success';
                 description = `UAT passed (label by @${passed.by})`;
@@ -343,15 +365,16 @@ jobs:
               // Anything else that had auto-merge on loses it.
               // Only when CI and both AI reviews really ran on GitHub (HAAM_CI every-pr, HAAM_REVIEW github): with
               // local, reduced or no checks the owner ships lane PRs themselves.
-              const autoLane = lane && state === 'success' && tracker === 'github' && !pr.draft && !spikeBranch &&
-                ['', 'github'].includes(process.env.REVIEW_MODE || '') && ['', 'every-pr'].includes(process.env.CI_MODE || '');
+              // The docs lane doesn't depend on them: CI and the AI reviews pass docs-only PRs without running.
+              const autoLane = state === 'success' && tracker === 'github' && !pr.draft && !spikeBranch && (docsLane ||
+                (lane && ['', 'github'].includes(process.env.REVIEW_MODE || '') && ['', 'every-pr'].includes(process.env.CI_MODE || '')));
               if (autoLane && !pr.auto_merge) enable.push(number);
               if (!autoLane && pr.auto_merge && !passed.counts && !overridden.counts) disable.push(number);
             }
             core.setOutput('enable', enable.join(' '));
             core.setOutput('disable', disable.join(' '));
 
-      - name: Auto-merge for the no-UAT lane
+      - name: Auto-merge for the no-UAT and docs lanes
         if: steps.gate.outputs.enable != '' || steps.gate.outputs.disable != ''
         env:
           # The owner's token: a merge by the workflow's own token wouldn't start the deploy workflow.

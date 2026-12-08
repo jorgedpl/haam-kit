@@ -193,7 +193,7 @@ Cómo hacer triaje y elegir prioridades (niveles, impacto × alcance de los bugs
 | Contexto del producto | `docs/product/PRODUCT.md` | Personas |
 | Mapa de la arquitectura | `docs/product/ARCHITECTURE.md` | Los agentes lo mantienen al día |
 
-Las evaluaciones y las especificaciones viven en la rama del issue y viajan con el código, así que la mayoría de los issues necesitan una PR, no tres. Las PR solo de documentación (fichas de epic, especificaciones divididas) son baratas: la CI y las revisiones de IA se las saltan, y la puerta de UAT no se aplica.
+Las evaluaciones y las especificaciones viven en la rama del issue y viajan con el código, así que la mayoría de los issues necesitan una PR, no tres. Las PR solo de documentación (fichas de epic, especificaciones divididas) son baratas: la CI y las revisiones de IA se las saltan, y la puerta de UAT no se aplica. Aun así alguien las fusiona: tú, o, con `docs_merge: auto`, GitHub sola cuando la PR solo contiene fichas de epic, especificaciones y evaluaciones (nunca `docs/process/`, `docs/product/` ni ADR).
 
 ---
 

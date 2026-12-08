@@ -81,7 +81,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.21.0"
+VERSION = "1.22.0"
 CONFIG_NAME = "haam.config.json"
 LOCK_NAME = "haam.lock.json"
 KIT_REPO = "jorgedpl/haam-kit"
@@ -128,6 +128,8 @@ DEFAULT_CONFIG = {
     "owner_test_paths": {},
     "agents_verify_shadow": 10,  # the first N verified tickets still go to the owner's test too (0: off)
     "deploy_approval": "each",   # each: you approve every production deploy; automatic: deploys start on merge
+    # owner: you merge docs-only PRs; auto: one of epic briefs, specs and assessments merges by itself (the gate reads it on main)
+    "docs_merge": "owner",
     "runner": "github",          # github | self-hosted
     "worktree_cleanup": "after-ship",  # after-ship | manual
     # Where agent worktrees live, relative to the main folder (or absolute). Default matches Claude Code.
@@ -244,6 +246,15 @@ SETTINGS = [
                 "merged before it). (Recommended)",
         "automatic": "Deploys start as soon as a PR merges: fastest, but a merged change goes live without a last "
                      "look. Best with uat: always."}),
+    ("Shipping", "docs_merge", ["owner", "auto"], "Who merges a docs-only PR (an epic brief, split specs, an "
+     "assessment).", {
+        "owner": "You do, with one click or ship: CI, the AI reviews and the UAT gate already pass it without "
+                 "running. (Recommended to start)",
+        "auto": "It merges by itself once its checks pass, when every file is an epic brief, a spec or an assessment "
+                "(docs/epics/, docs/specs/, docs/assessments/): content you approved in /epic, /spec or /decide. "
+                "Anything agents read as rules (docs/process/, docs/product/, ADRs in docs/decisions/, AGENTS.md, "
+                "the skills, any protected path) still waits for you. GitHub Projects, with the HAAM_PROJECT_TOKEN "
+                "secret; agents still never merge."}),
     ("Shipping", "release_after_passed", int, "grouping release: /cadence prepares a release once this many changes "
      "have passed. 0 (default): only when you ask. You still say ship, the deploy and live.", {}),
     ("Shipping", "release_after_days", int, "...or once the oldest passed change has waited this many days, so a quiet "
@@ -1622,16 +1633,18 @@ def cmd_github(args):
         else:
             rep.add("warn", f"{name} missing", "will create")
 
-    # Auto-merge (the no-UAT lane: PRs whose issues the owner marked uat:skip merge once everything is green)
+    # Auto-merge (the no-UAT lane: PRs whose issues the owner marked uat:skip merge once everything is green; the
+    # docs lane, docs_merge: auto: docs-only PRs of briefs, specs and assessments)
     rep.section("Auto-merge")
     if info.get("allow_auto_merge"):
-        rep.add("ok", "Auto-merge allowed", "for the no-UAT lane (uat:skip)")
+        rep.add("ok", "Auto-merge allowed", "for the no-UAT lane (uat:skip) and the docs lane (docs_merge: auto)")
     elif apply:
         c2, _, e2 = gh_api("PATCH", f"repos/{repo}", {"allow_auto_merge": True})
         rep.add("ok" if c2 == 0 else "warn", "Auto-merge allowed" if c2 == 0 else "Couldn't allow auto-merge",
-                "for the no-UAT lane (uat:skip)" if c2 == 0 else (e2 or "")[:160])
+                "for the no-UAT lane (uat:skip) and the docs lane (docs_merge: auto)" if c2 == 0 else (e2 or "")[:160])
     else:
-        rep.add("warn", "Auto-merge not allowed", "will allow it (used only by the no-UAT lane, uat:skip)")
+        rep.add("warn", "Auto-merge not allowed",
+                "will allow it (used only by the no-UAT lane, uat:skip, and the docs lane, docs_merge: auto)")
 
     # Ruleset
     rep.section("Branch rules on the default branch")

@@ -97,6 +97,7 @@ Las dos revisiones de IA se ejecutan con un único secreto del repositorio, que 
 | `runner` | `github` | `self-hosted`: un repositorio privado con builds pesados y una máquina siempre encendida | Mantenimiento. Nunca para repositorios públicos |
 | `deploy` | `github`: `deploy.yml` despliega al fusionar | `manual`: despliegas de otra forma | `ship` espera a que digas "live" |
 | `deploy_approval` | `each`: cada despliegue espera tu aprobación | `automatic`: tu plan no puede retener los despliegues (§1), o elegiste `uat: always` | Un cambio fusionado sale a producción sin un último vistazo |
+| `docs_merge` | `owner`: tú fusionas las PR solo de documentación (un clic, o `ship`) | `auto`: los agentes escriben muchas fichas de epic, especificaciones divididas y evaluaciones que de todos modos apruebas en el chat | Una ficha, especificación o evaluación llega a `main` sin una última mirada (una especificación aprobada sigue sin poder cambiar sin que se note) |
 | `worktree_cleanup` | `after-ship` | `manual`: prefieres ordenar tú los worktrees | Espacio en disco |
 | `worktree_dir` | `.claude/worktrees` | una carpeta hermana (p. ej. `../connect-wt`) cuando quieres las copias de los agentes fuera del repositorio | Las rutas en `/work` y `doctor` la siguen |
 | `max_worktrees` | `0`: sin tope; los chats reutilizan los worktrees libres de todos modos | el máximo de chats que usas a la vez, en un repositorio grande (cada copia con sus dependencias ocupa gigabytes) | Al llegar al tope, un chat nuevo espera a que se libere uno |

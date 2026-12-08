@@ -193,7 +193,7 @@ Como fazer a triagem e escolher prioridades (níveis, impacto × alcance dos bug
 | Contexto do produto | `docs/product/PRODUCT.md` | Pessoas |
 | Mapa da arquitetura | `docs/product/ARCHITECTURE.md` | Os agentes o mantêm atualizado |
 
-As avaliações e as specs ficam na branch da issue e vão para produção com o código, então a maioria das issues precisa de um único PR, não de três. PRs só de documentação (briefings de epics, specs divididas) são baratos: o CI e as revisões por IA os pulam, e o gate de UAT não se aplica.
+As avaliações e as specs ficam na branch da issue e vão para produção com o código, então a maioria das issues precisa de um único PR, não de três. PRs só de documentação (briefings de epics, specs divididas) são baratos: o CI e as revisões por IA os pulam, e o gate de UAT não se aplica. Ainda assim alguém faz o merge: você, ou, com `docs_merge: auto`, o GitHub sozinho quando o PR só tem briefings de epics, specs e avaliações (nunca `docs/process/`, `docs/product/` ou ADRs).
 
 ---
 

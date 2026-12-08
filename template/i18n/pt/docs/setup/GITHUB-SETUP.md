@@ -25,7 +25,7 @@ Settings → **Rules → Rulesets** → New branch ruleset (ou a Branch protecti
 - ✅ Exigir histórico linear (opcional, mantém o histórico limpo)
 - **Lista de bypass:** só administradores do repositório, **somente para pull requests** (nunca "always": os agentes trabalham com o login de uma pessoa, muitas vezes de um administrador, e poderiam, caso contrário, fazer push direto na `main`). Esse é o bypass de emergência de Nível 2 descrito em `docs/process/GATES.md`.
 
-**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` o ativa): usado só pela via sem UAT, para PRs cujas issues você marcou com `uat:skip`. O gate o ativa nesse tipo de PR com o segredo `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), e o GitHub só faz o merge quando todas as verificações obrigatórias passam. Se você exigir aprovações, a via também espera uma.
+**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` o ativa): usado pela via sem UAT, para PRs cujas issues você marcou com `uat:skip`, e pela via da documentação (`docs_merge: auto`), para PRs só de documentação com briefings de epics, specs e avaliações. O gate o ativa nesse tipo de PR com o segredo `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), e o GitHub só faz o merge quando todas as verificações obrigatórias passam. Se você exigir aprovações, a via também espera uma.
 
 ## 3. Revisão de código e segurança
 

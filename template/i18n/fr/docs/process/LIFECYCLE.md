@@ -193,7 +193,7 @@ Comment trier et choisir les priorités (niveaux, impact × portée des bugs, va
 | Contexte produit | `docs/product/PRODUCT.md` | Humains |
 | Carte de l'architecture | `docs/product/ARCHITECTURE.md` | Les agents la tiennent à jour |
 
-Les évaluations et les specs vivent sur la branche de l'issue et sont livrées avec le code : la plupart des issues ont donc besoin d'une seule PR, pas de trois. Les PR qui ne contiennent que de la documentation (briefs d'epic, specs découpées) ne coûtent pas grand-chose : la CI et les revues IA les sautent, et la porte UAT ne s'applique pas.
+Les évaluations et les specs vivent sur la branche de l'issue et sont livrées avec le code : la plupart des issues ont donc besoin d'une seule PR, pas de trois. Les PR qui ne contiennent que de la documentation (briefs d'epic, specs découpées) ne coûtent pas grand-chose : la CI et les revues IA les sautent, et la porte UAT ne s'applique pas. Quelqu'un doit quand même les fusionner : vous, ou, avec `docs_merge: auto`, GitHub tout seul quand la PR ne contient que des fiches d'epic, des specs et des évaluations (jamais `docs/process/`, `docs/product/` ni des ADR).
 
 ---
 

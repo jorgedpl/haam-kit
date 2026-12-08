@@ -193,7 +193,7 @@ Hoe je triëert en prioriteiten kiest (niveaus, impact × bereik voor bugs, waar
 | Productcontext | `docs/product/PRODUCT.md` | Mensen |
 | Architectuurkaart | `docs/product/ARCHITECTURE.md` | Agents houden hem actueel |
 
-Beoordelingen en specs staan op de branch van het issue en gaan met de code mee, dus de meeste issues hebben één PR nodig, niet drie. PR's met alleen docs (epic-briefings, gesplitste specs) zijn goedkoop: CI en de AI-reviews slaan ze over, en de UAT-gate geldt niet.
+Beoordelingen en specs staan op de branch van het issue en gaan met de code mee, dus de meeste issues hebben één PR nodig, niet drie. PR's met alleen docs (epic-briefings, gesplitste specs) zijn goedkoop: CI en de AI-reviews slaan ze over, en de UAT-gate geldt niet. Iemand moet ze nog wel mergen: jij, of met `docs_merge: auto` GitHub vanzelf als de PR alleen epic-briefings, specs en beoordelingen bevat (nooit `docs/process/`, `docs/product/` of ADR's).
 
 ---
 

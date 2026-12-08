@@ -193,7 +193,7 @@ Wie du triagierst und Prioritäten wählst (Stufen, Auswirkung × Reichweite bei
 | Produktkontext | `docs/product/PRODUCT.md` | Menschen |
 | Architekturkarte | `docs/product/ARCHITECTURE.md` | Agenten halten sie aktuell |
 
-Bewertungen und Specs liegen auf dem Branch des Issues und werden mit dem Code ausgeliefert, sodass die meisten Issues einen PR brauchen, nicht drei. Reine Doku-PRs (Epic-Briefs, aufgeteilte Specs) sind günstig: CI und die KI-Reviews überspringen sie, und das UAT-Gate gilt nicht.
+Bewertungen und Specs liegen auf dem Branch des Issues und werden mit dem Code ausgeliefert, sodass die meisten Issues einen PR brauchen, nicht drei. Reine Doku-PRs (Epic-Briefs, aufgeteilte Specs) sind günstig: CI und die KI-Reviews überspringen sie, und das UAT-Gate gilt nicht. Mergen muss sie trotzdem jemand: du, oder mit `docs_merge: auto` GitHub von selbst, wenn der PR nur Epic-Briefs, Specs und Bewertungen enthält (nie `docs/process/`, `docs/product/` oder ADRs).
 
 ---
 

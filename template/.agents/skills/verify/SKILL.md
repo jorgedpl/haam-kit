@@ -58,4 +58,4 @@ A finding that would send the ticket back goes to a **second fresh session** fir
 A later push to the branch ends a verification: only a tip that differs from the verified commit in `docs/uat/` or `docs/changes/` alone still counts.
 
 ## 9. Reply
-One line: the ID, the verdict, the commit, and the card's risk line. If the builder disagrees with your findings, they reply on the issue and ask the owner; no third agent decides (`AGENTS.md` §5).
+First free your worktree for the next chat: `python3 tools/haam/haam.py worktree release`. Then one line: the ID, the verdict, the commit, and the card's risk line. If the builder disagrees with your findings, they reply on the issue and ask the owner; no third agent decides (`AGENTS.md` §5).

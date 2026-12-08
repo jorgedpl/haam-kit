@@ -99,6 +99,7 @@ Les deux revues IA tournent avec un seul secret du dépôt, ajouté par le produ
 | `deploy_approval` | `each` : chaque déploiement attend votre approbation | `automatic` : votre plan ne permet pas de retenir les déploiements (§1), ou vous avez choisi `uat: always` | Une modification fusionnée est mise en ligne sans dernier coup d'œil |
 | `worktree_cleanup` | `after-ship` | `manual` : vous préférez ranger les worktrees vous-même | Espace disque |
 | `worktree_dir` | `.claude/worktrees` | un dossier voisin (p. ex. `../connect-wt`) quand vous voulez les copies des agents hors du dépôt | Les chemins dans `/work` et `doctor` le suivent |
+| `max_worktrees` | `0` : pas de plafond ; les conversations réutilisent de toute façon les worktrees libres | le plus grand nombre de conversations que vous lancez à la fois, dans un gros dépôt (chaque copie avec ses dépendances prend des gigaoctets) | Au plafond, une nouvelle conversation attend qu'un worktree se libère |
 
 La voie sans UAT ne fusionne toute seule que sur GitHub Projects, avec le secret `HAAM_PROJECT_TOKEN`, `ci: every-pr` et `review: github`. Sinon, c'est vous qui livrez ces PR.
 

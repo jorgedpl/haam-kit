@@ -81,7 +81,7 @@ Os arquivos que você nunca alterou são atualizados; os que você personalizou 
 | `local-ci ISSUE` | owner | Com `ci: local`: roda `make check` aqui sobre o commit do PR e publica o resultado (o ship faz isso por você) |
 | `review ISSUE` | agentes | As duas revisões por IA em sessões locais novas, publicadas como status do PR (quando as revisões são locais) |
 | `checkout-pr ISSUE`, `publish ISSUE --human`, `ship ISSUE... \| --all --human` | `/test` | Coloca uma mudança nesta máquina para testar; depois de `pass` + `ship`: merge, aprovação do deploy (uma para vários), espera, fechamento |
-| `worktree status\|new\|prep\|list\|clean` | agentes, qualquer pessoa | Um worktree por chat de agente; copia arquivos locais de `.worktreeinclude`; limpa os que terminaram |
+| `worktree take\|release\|status\|new\|prep\|list\|clean` | agentes, qualquer pessoa | Um worktree por chat de agente, reutilizado de ticket em ticket (`release` em cada entrega, `take` reutiliza um livre antes de criar outro, até `max_worktrees`); copia arquivos locais de `.worktreeinclude`; limpa os que terminaram |
 | `invite --github USER [--linear-email EMAIL] [--apply]` | admin | Convida um desenvolvedor (escrita no GitHub, não admin; acesso ao quadro ou ao time do Linear) |
 | `dev [--apply] [--run-checks]` | desenvolvedor | Verificação da máquina, hook de commit, `.env` a partir do exemplo, verificações do projeto |
 | `doctor [--role admin] [--check-updates]` | qualquer pessoa | O que está feito, o que falta e quem precisa fazer |

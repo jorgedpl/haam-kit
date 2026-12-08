@@ -34,7 +34,9 @@ CI cost:
     ci-settings --runner X --review Y       Run CI on your own runner; run the AI reviews locally
     review ISSUE                            Local AI reviews in fresh sessions, posted as the PR's statuses
 
-Parallel chats (one worktree per agent chat):
+Parallel chats (one worktree per agent chat, reused from ticket to ticket):
+    worktree take [--by WHO]                A worktree for this chat: a free one if there is one, else a new one
+    worktree release [FOLDER]               Free this chat's worktree at a handover (its branch too) for the next
     worktree status|new|prep|list|clean [--apply] [--also <old folder>]
     exclusive "WHO" -- COMMAND              Run a heavy test run when no other is running here (heavy_runs)
     capacity [--list]                       Room for new builds? ready PRs and the UAT queue vs the limits
@@ -79,7 +81,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.20.0"
+VERSION = "1.21.0"
 CONFIG_NAME = "haam.config.json"
 LOCK_NAME = "haam.lock.json"
 KIT_REPO = "jorgedpl/haam-kit"
@@ -131,6 +133,9 @@ DEFAULT_CONFIG = {
     # Where agent worktrees live, relative to the main folder (or absolute). Default matches Claude Code.
     # A sibling folder is fine, e.g. "../connect-wt".
     "worktree_dir": ".claude/worktrees",
+    # Most agent worktrees on this machine. A chat reuses a free one before making another (`worktree take`), so
+    # this caps the disk the copies use (each holds the files and their installed dependencies). 0: no cap.
+    "max_worktrees": 0,
     # Days with no sign of life (no comment on the issue, no commit on its branch) after which an agent may release
     # another chat's claim (issue release --stale) and pick the work up. 0: never; `issue stale` only lists them.
     "stale_claim_days": 0,
@@ -249,15 +254,20 @@ SETTINGS = [
     ("Limits", "max_pr_lines", int, "Target size of one PR, in changed lines (bigger PRs are split).", {}),
     ("Housekeeping", "worktree_cleanup", ["after-ship", "manual"], "Tidying agents' worktrees (about 1-2 GB each).", {
         "after-ship": "After each ship, worktrees whose work is merged or abandoned (and that have nothing "
-                      "unsaved) are removed. (Recommended)",
+                      "unsaved) are removed. A free one (released at a handover) is kept for the next chat until "
+                      "it has gone unused for a week. (Recommended)",
         "manual": "You run haam.py worktree clean yourself."}),
     ("Housekeeping", "worktree_dir", str, "Folder for agents' worktrees, relative to the main checkout "
      "(or absolute). Default `.claude/worktrees`. A sibling like `../connect-wt` keeps them outside the repo.", {}),
+    ("Housekeeping", "max_worktrees", int, "Most agent worktrees on this machine (each holds a copy of the files "
+     "and its installed dependencies). Chats reuse a free one before making a new one, so the count follows how "
+     "many chats work at once, not how many tickets wait for your test. At the cap, a new chat waits for one to "
+     "free. 0 (default): no cap. In a big repository, set it to the most chats you run at once.", {}),
     ("Housekeeping", "stale_claim_days", int, "Days with no comment on a claimed issue and no commit on its branch "
      "before an agent may release that claim and pick the work up (a chat that died: session limit, laptop asleep, "
      "crash). 0 (default): never; /next lists them for you and /triage stale frees them.", {}),
 ]
-INT_SETTINGS_ZERO_OK = {"stale_claim_days", "release_after_passed", "release_after_days", "agents_verify_shadow"}     # 0 means off
+INT_SETTINGS_ZERO_OK = {"stale_claim_days", "max_worktrees", "release_after_passed", "release_after_days", "agents_verify_shadow"}     # 0 means off
 SETTING_KEYS = {k: (g, opts, what, helps) for g, k, opts, what, helps in SETTINGS}
 
 GITHUB_LABELS = [
@@ -5911,6 +5921,9 @@ WORKTREE_DIR = ".claude/worktrees"   # same place Claude Code uses, so both kind
 WORKTREE_INCLUDE = ".worktreeinclude"
 WORKTREE_IDLE_HOURS = 24
 WORKTREE_MERGED_PRS = 200     # merged PRs `worktree clean` reads (newest first) to tell shipped work from open work
+WORKTREE_SLOT = "haam-slot.json"              # in a worktree's own git dir: {"state": "free"|"taken", "by", "since"}
+WORKTREE_PICK_LOCK = "haam-worktree-pick.lock"   # in the shared git dir, held while a chat picks a worktree
+WORKTREE_FREE_DAYS = 7        # clean keeps a free worktree this long unused, for the dependencies installed in it
 
 
 def git_out(cwd, *a):
@@ -6063,7 +6076,106 @@ def list_worktrees(root, cfg=None, also=None):
         w["main"] = p.resolve() == main.resolve()
         w["haam_area"] = any(a == p.resolve() or a in p.resolve().parents for a in areas)
         w["exists"] = p.exists()
+        w["slot"] = read_slot(p).get("state", "") if w["exists"] and not w["main"] else ""
     return out
+
+
+def worktree_git_dir(path):
+    """A checkout's own git dir (a linked worktree's is .git/worktrees/<name>), or None."""
+    d = git_out(path, "rev-parse", "--absolute-git-dir")
+    return Path(d) if d else None
+
+
+def read_slot(path):
+    """Whether a chat holds this worktree: {"state": "taken"|"free", "by", "since"}, or {} when it was never marked
+    (made by hand, by an agent tool itself, or before `worktree take`). Kept in the worktree's own git dir, so it
+    never shows in `git status` and goes when the worktree is removed."""
+    d = worktree_git_dir(path)
+    try:
+        return json.loads((d / WORKTREE_SLOT).read_text()) if d else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_slot(path, state, by=""):
+    d = worktree_git_dir(path)
+    if d:
+        since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        (d / WORKTREE_SLOT).write_text(json.dumps({"state": state, "by": by, "since": since}) + "\n")
+
+
+def worktree_idle_hours(path):
+    """Hours since git last touched this worktree's index (a switch, an add, a commit): its last use. Read it
+    before `git status`, which can rewrite the index."""
+    idx = (worktree_git_dir(path) or Path(path)) / "index"
+    return (time.time() - (idx.stat().st_mtime if idx.exists() else 0)) / 3600
+
+
+@contextlib.contextmanager
+def worktree_pick_lock(main, wait=60):
+    """One chat at a time picks a worktree, so two chats starting together never take the same free one."""
+    lock = (worktree_git_dir(main) or Path(main) / ".git") / WORKTREE_PICK_LOCK
+    deadline = time.time() + wait
+    while True:
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > 300:     # left by a picker that died
+                    lock.unlink()
+                    continue
+            except OSError:
+                continue
+            if time.time() > deadline:
+                sys.exit("Another chat has been picking a worktree for over a minute. Try again.")
+            time.sleep(0.5)
+    try:
+        yield
+    finally:
+        try:
+            lock.unlink()
+        except OSError:
+            pass
+
+
+def worktree_reusable(w, in_use, explicit=False):
+    """Can a chat take this worktree for new work without losing anything? Returns (ok, reason).
+
+    A free one (a chat released it at its handover) can be taken even while the chat that released it is still
+    open: that chat gave the folder up, and takes one again before it does more work. Any other one needs no
+    program running in it and, unless `explicit` (a chat freeing the worktree that holds the branch it must work
+    on), a day unused. Every one needs nothing unsaved and nothing unpushed."""
+    p = Path(w["path"])
+    if w["main"]:
+        return False, "main folder"
+    if not w["haam_area"]:
+        return False, "outside the agents' worktree folder"
+    if not w["exists"]:
+        return False, "folder already gone"
+    if w["locked"]:
+        return False, "locked"
+    slot = read_slot(p)
+    free = slot.get("state") == "free"
+    idle = worktree_idle_hours(p)
+    if not free and in_use:
+        here = os.path.realpath(p)
+        if any(u == here or u.startswith(here + os.sep) for u in in_use):
+            return False, "a program is running in it (an agent chat or a terminal?)"
+    changes = git_out(p, "--no-optional-locks", "status", "--porcelain")
+    if changes:
+        return False, f"{len(changes.splitlines())} unsaved change(s)"
+    unpushed = git_out(p, "rev-list", "--count", "HEAD", "--not", "--remotes") or "0"
+    if unpushed != "0":
+        return False, f"{unpushed} commit(s) not pushed"
+    if free:
+        return True, f"free since {slot.get('since') or '?'}"
+    if not explicit and idle < WORKTREE_IDLE_HOURS:
+        who = f" by {slot['by']}" if slot.get("state") == "taken" and slot.get("by") else ""
+        return False, f"in use{who} (last used {int(idle)}h ago)"
+    return True, f"unused for {int(idle)}h, everything in it pushed"
 
 
 class ShippedWork:
@@ -6171,9 +6283,139 @@ def worktree_finished(main, w, base, in_use=None, cfg=None, shipped=None):
         return False, f"branch gone from origin but {unpushed} commit(s) aren't on GitHub; check before removing"
     if unpushed != "0":
         return False, f"{unpushed} commit(s) not pushed"
+    if w.get("slot") == "free" and idle < WORKTREE_FREE_DAYS * 24:
+        return False, (f"free for the next chat, which reuses it with its dependencies installed; removed once "
+                       f"unused for {WORKTREE_FREE_DAYS} days")
     if own == "0" and idle >= WORKTREE_IDLE_HOURS:
         return True, f"nothing of its own and unused for {int(idle)}h"
     return False, waiting if where else "in use or recently created"
+
+
+def worktree_report(args, res, lines):
+    if args.json:
+        print(json.dumps(res, indent=2))
+        return
+    for line in lines:
+        print(line)
+    if res.get("copied"):
+        print(f"{OK} Copied from the main folder: {', '.join(res['copied'])}")
+    for s_ in res.get("skipped") or []:
+        print(f"{WARN} Not copied: {s_}")
+
+
+def take_worktree(args, root, top, main, linked, cfg, area):
+    """A worktree for this chat's next piece of work. In a worktree this chat holds or released, it stays here,
+    unless another chat took it after the release. Otherwise a free worktree is reused (with its installed
+    dependencies) before a new one is made, up to max_worktrees. Exit 3: every worktree is in use at the cap."""
+    by = args.by or "an agent chat"
+    cap = int(setting_value(cfg, "max_worktrees") or 0)
+    run(["git", "fetch", "--quiet", "origin"], cwd=main)
+    base = args.base or default_base(main)
+    with worktree_pick_lock(main):
+        trees = [w for w in list_worktrees(root, cfg) if not w["main"]]
+        moved_from = None
+        if linked:
+            if read_slot(top).get("state") != "taken":      # this chat's folder: free (its own release) or unmarked
+                write_slot(top, "taken", by)
+                copied, skipped = copy_includes(main, top, cfg)
+                res = {"path": str(top), "here": True, "reused": True, "base": None, "copied": copied,
+                       "skipped": skipped, "worktrees": len(trees), "max_worktrees": cap}
+                return worktree_report(args, res, [f"{OK} This worktree is yours: carry on here ({top})."])
+            moved_from = str(top)        # another chat took it after this one released it
+        in_use = paths_in_use()
+        candidates = [w for w in trees if Path(w["path"]).resolve() != top]
+        candidates.sort(key=lambda w: w["slot"] != "free")       # released ones first
+        for w in candidates:
+            ok, _ = worktree_reusable(w, in_use)
+            if not ok:
+                continue
+            dest = Path(w["path"])
+            code, _, err = run(["git", "switch", "--quiet", "--detach", base], cwd=dest)
+            if code != 0:
+                continue
+            write_slot(dest, "taken", by)
+            copied, skipped = copy_includes(main, dest, cfg)
+            res = {"path": str(dest), "here": False, "reused": True, "base": base, "copied": copied,
+                   "skipped": skipped, "moved_from": moved_from, "worktrees": len(trees), "max_worktrees": cap}
+            lines = [f"{WARN} Another chat took this worktree after you released it."] if moved_from else []
+            lines += [f"{OK} Reusing a free worktree: {dest}  (now at {base}; its installed dependencies are kept)",
+                      "Next: work in that folder (Claude Code: enter it with EnterWorktree and this path; other "
+                      "tools: open it in a new window and run /work there). Run `make setup` there if the "
+                      "dependencies changed."]
+            return worktree_report(args, res, lines)
+        in_area = [w for w in trees if w["haam_area"] and w["exists"]]
+        if cap and len(in_area) >= cap:
+            res = {"path": None, "full": True, "moved_from": moved_from, "worktrees": len(in_area),
+                   "max_worktrees": cap,
+                   "busy": [{"path": w["path"], "why": worktree_reusable(w, in_use)[1]} for w in in_area]}
+            if args.json:
+                print(json.dumps(res, indent=2))
+            else:
+                print(f"{WARN} All {len(in_area)} worktrees are in use (max_worktrees: {cap}):")
+                for b in res["busy"]:
+                    print(f"   {b['path']}: {b['why']}")
+                print("   Wait for a chat to hand over (it frees its worktree), or the owner raises max_worktrees.")
+            sys.exit(3)
+        name = args.name or f"agent-{os.urandom(2).hex()}"
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,60}", name):
+            sys.exit("Use letters, numbers, dots, dashes or underscores for the name.")
+        area.mkdir(parents=True, exist_ok=True)
+        dest = area / name
+        if dest.exists():
+            sys.exit(f"{dest} already exists. Pick another name.")
+        code, _, err = run(["git", "worktree", "add", "--quiet", "--detach", str(dest), base], cwd=main)
+        if code != 0:
+            sys.exit(f"Couldn't create the worktree: {err}")
+        write_slot(dest, "taken", by)
+        copied, skipped = copy_includes(main, dest, cfg)
+    res = {"path": str(dest), "here": False, "reused": False, "base": base, "copied": copied, "skipped": skipped,
+           "moved_from": moved_from, "worktrees": len(in_area) + 1, "max_worktrees": cap}
+    lines = [f"{WARN} Another chat took this worktree after you released it."] if moved_from else []
+    lines += [f"{OK} New worktree (none was free): {dest}  (from {base})",
+              "Next: work in that folder (Claude Code: enter it with EnterWorktree and this path; other tools: "
+              "open it in a new window and run /work there). Dependencies: run `make setup` there once."]
+    worktree_report(args, res, lines)
+
+
+def release_worktree(args, root, top, main, linked, cfg, area):
+    """At a handover: free this chat's worktree for the next piece of work, by this chat or another. It's left
+    detached at the latest default branch, so the issue's branch is free too (for `/test`, or rework in any
+    worktree). Refuses while anything in it is unsaved or unpushed. With FOLDER: free another worktree that holds
+    a branch this chat must work on, when no program runs in it and nothing in it would be lost."""
+    if args.name:
+        given = Path(args.name).expanduser()
+        target = (given if given.is_absolute() or os.sep in args.name else area / args.name).resolve()
+    elif linked:
+        target = top
+    else:
+        return worktree_report(args, {"released": False, "path": str(top)},
+                               [f"{INFO} This is the main folder: nothing to release."])
+    w = next((w for w in list_worktrees(root, cfg) if Path(w["path"]).resolve() == target), None)
+    if not w or w["main"]:
+        sys.exit(f"{target} isn't one of this repository's worktrees.")
+    if target != top:
+        ok, why = worktree_reusable(w, paths_in_use(), explicit=True)
+        if not ok:
+            sys.exit(f"Can't free {target}: {why}. Ask the human.")
+    else:
+        changes = git_out(target, "--no-optional-locks", "status", "--porcelain")
+        if changes:
+            sys.exit(f"{len(changes.splitlines())} unsaved change(s) here: commit and push them first "
+                     "(or, if they're nobody's work, ask the human).")
+        unpushed = git_out(target, "rev-list", "--count", "HEAD", "--not", "--remotes") or "0"
+        if unpushed != "0":
+            sys.exit(f"{unpushed} commit(s) here aren't pushed: push them first.")
+    run(["git", "fetch", "--quiet", "origin"], cwd=main)
+    base = default_base(main)
+    branch = git_out(target, "branch", "--show-current")
+    code, _, err = run(["git", "switch", "--quiet", "--detach", base], cwd=target)
+    if code != 0:
+        sys.exit(f"Couldn't detach {target}: {err}")
+    write_slot(target, "free", args.by or "")
+    res = {"released": True, "path": str(target), "branch_freed": branch or None, "base": base}
+    freed = f"; branch {branch} is free for any worktree" if branch else ""
+    worktree_report(args, res, [f"{OK} Released {target} (now at {base}{freed}). The next chat can reuse it. "
+                                "To do more work here, run `worktree take` first."])
 
 
 def cmd_worktree(args):
@@ -6188,18 +6430,34 @@ def cmd_worktree(args):
         info = {"in_worktree": linked, "path": str(top), "main_folder": str(main),
                 "worktree_dir": area_label, "worktree_path": str(area),
                 "branch": git_out(top, "branch", "--show-current") or "(detached)",
-                "worktrees": len([w for w in list_worktrees(root, cfg) if not w["main"]]),
                 "worktreeinclude": (main / WORKTREE_INCLUDE).exists()}
+        others = [w for w in list_worktrees(root, cfg) if not w["main"]]
+        info.update({"worktrees": len(others), "free_worktrees": len([w for w in others if w["slot"] == "free"]),
+                     "max_worktrees": int(setting_value(cfg, "max_worktrees") or 0),
+                     "slot": read_slot(top).get("state", "") if linked else ""})
         if args.json:
             print(json.dumps(info, indent=2))
             return
-        if linked:
+        if linked and info["slot"] == "free":
+            print(f"{WARN} This worktree was released: run `python3 tools/haam/haam.py worktree take` before "
+                  "doing more work here.")
+        elif linked:
             print(f"{OK} This chat has its own worktree: {top}")
         else:
             print(f"{WARN} This is the main folder ({top}).")
             print("   Agent chats that change code should each get their own worktree: run /work,")
-            print("   or `python3 tools/haam/haam.py worktree new` and open the folder it prints.")
-        print(f"   Branch: {info['branch']} · other worktrees: {info['worktrees']} · area: {area_label}")
+            print("   or `python3 tools/haam/haam.py worktree take` and open the folder it prints.")
+        cap = f" (at most {info['max_worktrees']})" if info["max_worktrees"] else ""
+        print(f"   Branch: {info['branch']} · other worktrees: {info['worktrees']}{cap}, "
+              f"{info['free_worktrees']} free · area: {area_label}")
+        return
+
+    if act == "take":
+        take_worktree(args, root, top, main, linked, cfg, area)
+        return
+
+    if act == "release":
+        release_worktree(args, root, top, main, linked, cfg, area)
         return
 
     if act == "new":
@@ -6215,6 +6473,7 @@ def cmd_worktree(args):
         code, _, err = run(["git", "worktree", "add", "--quiet", "--detach", str(dest), base], cwd=main)
         if code != 0:
             sys.exit(f"Couldn't create the worktree: {err}")
+        write_slot(dest, "taken", args.by or "worktree new")
         copied, skipped = copy_includes(main, dest, cfg)
         res = {"path": str(dest), "base": base, "copied": copied, "skipped": skipped}
         if args.json:
@@ -6259,6 +6518,7 @@ def cmd_worktree(args):
             changes = git_out(Path(w["path"]), "status", "--porcelain") if w["exists"] else ""
             extra = f" · {len(changes.splitlines())} unsaved change(s)" if changes else ""
             extra += " · locked" if w["locked"] else ""
+            extra += f" · {w['slot']}" if w.get("slot") else ""
             print(f"  {w['path']}  [{label}]{extra}")
         return
 
@@ -8867,9 +9127,11 @@ def main():
     p.set_defaults(func=cmd_exclusive)
 
     p = common(sub.add_parser("worktree", help="one worktree per agent chat (parallel work on one machine)"))
-    p.add_argument("action", choices=["status", "new", "prep", "list", "clean"])
-    p.add_argument("name", nargs="?", help="new: worktree name (default: agent-xxxx)")
-    p.add_argument("--base", help="new: start from this ref (default: origin's default branch)")
+    p.add_argument("action", choices=["status", "take", "release", "new", "prep", "list", "clean"])
+    p.add_argument("name", nargs="?", help="new/take: name for a new worktree (default: agent-xxxx); "
+                                           "release: another worktree to free (its folder or name)")
+    p.add_argument("--base", help="new/take: start from this ref (default: origin's default branch)")
+    p.add_argument("--by", help="take/release/new: who holds it, e.g. \"Claude Code, #123\" (shown in list)")
     p.add_argument("--apply", action="store_true", help="clean: actually remove finished worktrees")
     p.add_argument("--also", action="append", metavar="FOLDER",
                    help="list/clean: also treat worktrees in FOLDER as agents' (one an older rule had them use)")

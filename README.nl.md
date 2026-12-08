@@ -81,7 +81,7 @@ Bestanden die je nooit hebt gewijzigd, worden bijgewerkt; bestanden die je hebt 
 | `local-ci ISSUE` | owner | Met `ci: local`: draait hier `make check` op de commit van de PR en post het resultaat (ship doet het voor je) |
 | `review ISSUE` | agents | De twee AI-reviews in nieuwe lokale sessies, gepost als statussen van de PR (als de reviews lokaal zijn) |
 | `checkout-pr ISSUE`, `publish ISSUE --human`, `ship ISSUE... \| --all --human` | `/test` | Zet een wijziging op deze machine om te testen; na `pass` + `ship`: mergen, de deploy goedkeuren (één voor meerdere), wachten, sluiten |
-| `worktree status\|new\|prep\|list\|clean` | agents, iedereen | Eén worktree per agent-chat; kopieert lokale bestanden uit `.worktreeinclude`; ruimt afgeronde worktrees op |
+| `worktree take\|release\|status\|new\|prep\|list\|clean` | agents, iedereen | Eén worktree per agent-chat, hergebruikt van ticket tot ticket (`release` bij elke overdracht, `take` hergebruikt een vrije voordat er een nieuwe komt, tot `max_worktrees`); kopieert lokale bestanden uit `.worktreeinclude`; ruimt afgeronde worktrees op |
 | `invite --github USER [--linear-email EMAIL] [--apply]` | admin | Nodigt een developer uit (schrijfrechten op GitHub, geen admin; toegang tot het board of het Linear-team) |
 | `dev [--apply] [--run-checks]` | developer | Controle van de machine, commit-hook, `.env` uit het voorbeeld, checks van het project |
 | `doctor [--role admin] [--check-updates]` | iedereen | Wat er klaar is, wat er ontbreekt en wie het moet doen |

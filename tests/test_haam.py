@@ -627,7 +627,8 @@ class TestAgentsDoctorDev(ToolTestCase):
         res = json.loads(self.run_tool("settings", "--json", tool=tool).stdout)
         keys = {r["key"]: r for r in res["settings"]}
         for k in ("flow", "uat", "grouping", "ci", "nightly", "review", "runner", "deploy", "deploy_approval",
-                  "max_open_prs", "max_in_uat", "max_review_rounds", "max_pr_lines", "worktree_cleanup", "worktree_dir"):
+                  "max_open_prs", "max_in_uat", "max_review_rounds", "max_pr_lines", "worktree_cleanup", "worktree_dir",
+                  "max_worktrees"):
             self.assertIn(k, keys)
             self.assertTrue(keys[k]["what"])
             for o in keys[k]["options"]:
@@ -647,6 +648,8 @@ class TestAgentsDoctorDev(ToolTestCase):
         self.assertNotIn("ci-local", res["required_checks"])
         self.run_tool("settings", "--set", "worktree_dir=../agent-wt", "--human", tool=tool)
         self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["worktree_dir"], "../agent-wt")
+        self.run_tool("settings", "--set", "max_worktrees=0", "--human", tool=tool)             # 0: no cap
+        self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["max_worktrees"], 0)
         for bad in ("ci=sometimes", "max_in_uat=0", "nosuch=1"):
             self.assertNotEqual(self.run_tool("settings", "--set", bad, "--human", tool=tool, check=False).returncode, 0, bad)
         self.assertNotEqual(self.run_tool("settings", "--set", "grouping=release", "--set", "flow=checks-first",
@@ -2082,6 +2085,122 @@ class TestWorktrees(ToolTestCase):
         os.utime(idx, (old, old))                                           # the first clean's git status touched it
         items = {i["text"] for s in json.loads(self.wt("clean", "--json").stdout)["sections"] for i in s["items"]}
         self.assertIn(f"remove: {idle}", items)
+
+    def take(self, cwd=None, check=True):
+        p = self.wt("take", "--json", "--by", "test chat", cwd=cwd, check=check)
+        return json.loads(p.stdout) if p.stdout.strip() else {}, p.returncode
+
+    def build_and_push(self, wt, branch, name):
+        git(wt, "switch", "-q", "-c", branch)
+        (wt / name).write_text("work\n")
+        git(wt, "add", name)
+        git(wt, "commit", "-qm", f"{branch}: work")
+        git(wt, "push", "-q", "-u", "origin", branch)
+
+    def test_take_reuses_a_released_worktree_before_making_another(self):
+        """Big repositories: one worktree per chat, not per ticket. A handover frees the worktree and its branch;
+        the next chat reuses it (its installed dependencies with it) instead of making a new copy."""
+        with open(self.proj / ".gitignore", "a") as f:
+            f.write("\nnode_modules/\n")
+        git(self.proj, "add", ".gitignore")
+        git(self.proj, "commit", "-qm", "ignore deps")
+        git(self.proj, "push", "-q", "origin", "main")
+        first, _ = self.take()
+        a = Path(first["path"])
+        self.assertFalse(first["reused"])
+        self.assertEqual((a / ".env").read_text(), "APP_MODE=local\n")
+        (a / "node_modules").mkdir()
+        (a / "node_modules" / "dep.js").write_text("installed\n")            # what makes a reuse cheap
+        self.build_and_push(a, "5-fix", "fix.txt")
+        rel = json.loads(self.wt("release", "--json", cwd=a).stdout)
+        self.assertTrue(rel["released"])
+        self.assertEqual(rel["branch_freed"], "5-fix")
+        self.assertEqual(subprocess.run(["git", "branch", "--show-current"], cwd=a, capture_output=True,
+                                        text=True).stdout.strip(), "")       # detached: the branch is free
+        git(self.proj, "switch", "-q", "5-fix")                               # e.g. /test can take it now
+        git(self.proj, "switch", "-q", "main")
+        self.assertEqual(json.loads(self.wt("status", "--json").stdout)["free_worktrees"], 1)
+        again, _ = self.take()
+        self.assertTrue(again["reused"])
+        self.assertEqual(Path(again["path"]).resolve(), a.resolve())
+        self.assertTrue((a / "node_modules" / "dep.js").exists())
+        self.assertFalse((a / "fix.txt").exists())                            # at fresh main, not the old branch
+        other, _ = self.take()                                                # a second chat at the same time
+        self.assertFalse(other["reused"])
+        self.assertNotEqual(Path(other["path"]).resolve(), a.resolve())
+        listed = {Path(w["path"]).resolve(): w["slot"] for w in json.loads(self.wt("list", "--json").stdout)}
+        self.assertEqual(listed[a.resolve()], "taken")
+
+    def test_release_refuses_while_work_would_be_lost(self):
+        a = Path(self.take()[0]["path"])
+        git(a, "switch", "-q", "-c", "6-start")
+        (a / "wip.txt").write_text("not saved\n")
+        p = self.wt("release", cwd=a, check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("unsaved", p.stderr)
+        git(a, "add", "wip.txt")
+        git(a, "commit", "-qm", "#6: wip")
+        p = self.wt("release", cwd=a, check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("aren't pushed", p.stderr)
+        self.assertEqual(subprocess.run(["git", "branch", "--show-current"], cwd=a, capture_output=True,
+                                        text=True).stdout.strip(), "6-start")
+        self.assertIn("nothing to release", self.wt("release").stdout)           # main folder
+
+    def test_take_in_a_released_worktree_stays_unless_another_chat_took_it(self):
+        a = Path(self.take()[0]["path"])
+        self.wt("release", cwd=a)
+        here, _ = self.take(cwd=a)                                            # "keep going" in the same chat
+        self.assertTrue(here["here"])
+        self.assertEqual(json.loads(self.wt("status", "--json", cwd=a).stdout)["slot"], "taken")
+        self.wt("release", cwd=a)
+        self.assertEqual(Path(self.take()[0]["path"]).resolve(), a.resolve())    # another chat took it meanwhile
+        moved, _ = self.take(cwd=a)                                           # the first chat, later
+        self.assertEqual(Path(moved["moved_from"]).resolve(), a.resolve())
+        self.assertNotEqual(Path(moved["path"]).resolve(), a.resolve())
+
+    def test_take_stops_at_max_worktrees(self):
+        self.run_tool("settings", "--set", "max_worktrees=1", "--human", tool=self.installed_tool())
+        a = Path(self.take()[0]["path"])
+        full, code = self.take(check=False)
+        self.assertEqual(code, 3)
+        self.assertTrue(full["full"])
+        self.assertEqual([Path(b["path"]).resolve() for b in full["busy"]], [a.resolve()])
+        self.wt("release", cwd=a)
+        self.assertEqual(Path(self.take()[0]["path"]).resolve(), a.resolve())
+
+    def test_take_reuses_an_old_unmarked_worktree_with_nothing_to_lose(self):
+        old = self.proj / ".claude/worktrees/old"                 # made by an agent tool, or before `take`
+        git(self.proj, "worktree", "add", "-q", "--detach", str(old))
+        recent = self.proj / ".claude/worktrees/recent"
+        git(self.proj, "worktree", "add", "-q", "--detach", str(recent))
+        self.age(old)
+        got, _ = self.take()
+        self.assertTrue(got["reused"])
+        self.assertEqual(Path(got["path"]).resolve(), old.resolve())
+
+    def test_release_frees_another_worktree_holding_a_branch(self):
+        """Rework: the branch is checked out in a worktree an older chat never released."""
+        a = Path(self.take()[0]["path"])
+        self.build_and_push(a, "7-export", "export.txt")
+        res = json.loads(self.wt("release", str(a), "--json").stdout)
+        self.assertEqual(res["branch_freed"], "7-export")
+        git(self.proj, "switch", "-q", "7-export")
+        git(self.proj, "switch", "-q", "main")
+        b = Path(self.take()[0]["path"])
+        git(b, "switch", "-q", "-c", "8-wip")
+        (b / "wip.txt").write_text("not saved\n")
+        p = self.wt("release", str(b), check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("unsaved", p.stderr)
+
+    def test_clean_keeps_a_free_worktree_for_a_week(self):
+        a = Path(self.take()[0]["path"])
+        self.wt("release", cwd=a)
+        self.age(a, days=3)
+        self.assertIn("free for the next chat", self.clean_items()[f"keep: {a.resolve()}"])
+        self.age(a, days=8)
+        self.assertIn(f"remove: {a.resolve()}", self.clean_items())
 
     def test_checkout_pr_detaches_the_branch_and_comes_back(self):
         bin_dir = self.tmp / "bin"

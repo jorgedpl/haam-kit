@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for `haam.py exclusive` (kit issue #5, Verisia #908): heavy runs take turns in order, and go to another machine when it is free.
+"""Tests for `haam.py exclusive` (kit issue #5, from a field project): heavy runs take turns in order, and go to another machine when it is free.
 
 Each test makes its own throwaway git repositories under a temporary folder, so it never touches this clone's lock.
 The remote runner is faked with an `ssh` on PATH that runs the remote command locally, with HOME set to the

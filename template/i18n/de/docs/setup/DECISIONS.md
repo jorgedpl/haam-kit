@@ -99,6 +99,7 @@ Die beiden KI-Reviews laufen mit einem Repository-Secret, das der Product Owner 
 | `deploy_approval` | `each`: Jeder Deploy wartet auf deine Freigabe | `automatic`: Dein Plan kann Deploys nicht anhalten (§1), oder du hast `uat: always` gewählt | Eine gemergte Änderung geht ohne einen letzten Blick live |
 | `worktree_cleanup` | `after-ship` | `manual`: Du räumst Worktrees lieber selbst auf | Speicherplatz |
 | `worktree_dir` | `.claude/worktrees` | ein Nachbarordner (z. B. `../connect-wt`), wenn die Kopien der Agenten außerhalb des Repositorys liegen sollen | Die Pfade in `/work` und `doctor` folgen ihm |
+| `max_worktrees` | `0`: keine Obergrenze; Chats verwenden freie Worktrees ohnehin wieder | die meisten Chats, die du gleichzeitig laufen lässt, in einem großen Repository (jede Kopie mit ihren Abhängigkeiten belegt Gigabytes) | An der Grenze wartet ein neuer Chat, bis einer frei wird |
 
 Die Spur ohne UAT mergt nur auf GitHub Projects von selbst, mit dem Secret `HAAM_PROJECT_TOKEN`, `ci: every-pr` und `review: github`. Sonst lieferst du diese PRs selbst aus.
 

@@ -81,7 +81,7 @@ Files you never changed are updated; files you customised are kept, and where bo
 | `local-ci ISSUE` | owner | With `ci: local`: run `make check` on the PR's commit here and post it (ship does it for you) |
 | `review ISSUE` | agents | The two AI reviews in fresh local sessions, posted as the PR's statuses (when reviews are local) |
 | `checkout-pr ISSUE`, `publish ISSUE --human`, `ship ISSUE... \| --all --human` | `/test` | Put a change on this machine to test; after `pass` + `ship`: merge, approve the deploy (one for several), wait, close |
-| `worktree status\|new\|prep\|list\|clean` | agents, anyone | One worktree per agent chat; copies local files from `.worktreeinclude`; tidies finished ones |
+| `worktree take\|release\|status\|new\|prep\|list\|clean` | agents, anyone | One worktree per agent chat, reused from ticket to ticket (`release` at each handover, `take` reuses a free one before making another, up to `max_worktrees`); copies local files from `.worktreeinclude`; tidies finished ones |
 | `invite --github USER [--linear-email EMAIL] [--apply]` | admin | Invite a developer (GitHub write, not admin; board access or Linear team) |
 | `dev [--apply] [--run-checks]` | developer | Machine check, commit hook, `.env` from example, project checks |
 | `doctor [--role admin] [--check-updates]` | anyone | What's done, what's missing, and who must do it |

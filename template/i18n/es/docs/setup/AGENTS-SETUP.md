@@ -40,7 +40,7 @@ Cada chat de agente que cambia archivos necesita su propia carpeta (un git workt
 | **Claude Code (VS Code)** | Nueva pestaña de chat: Cmd+Shift+Esc (Mac) / Ctrl+Shift+Esc (Windows/Linux), o Command Palette → "Claude Code: Open in New Tab". Escribe `/work`; Claude se mueve solo a un worktree. |
 | **Claude Code (terminal)** | `claude --worktree` (o `-w <name>`) y después `/work`. |
 | **Aplicación de escritorio de Claude** | Inicia una sesión con la opción **worktree** y después `/work`. |
-| **Codex, Cursor y otros** | Usa la opción de worktree o de agentes en paralelo de la propia herramienta si la tiene, y después `/work`. Si no, escribe `/work` en la carpeta principal: crea un worktree con `haam.py worktree new` y te dice qué carpeta abrir en una nueva ventana. |
+| **Codex, Cursor y otros** | Usa la opción de worktree o de agentes en paralelo de la propia herramienta si la tiene, y después `/work`. Si no, escribe `/work` en la carpeta principal: le da al chat un worktree con `haam.py worktree take` (uno libre reutilizado, o uno nuevo) y te dice qué carpeta abrir en una nueva ventana. |
 
 Los archivos locales que no están en Git (como `.env`) se copian en cada worktree nuevo a partir de la lista de `.worktreeinclude`. Limpia los worktrees terminados con `python3 tools/haam/haam.py worktree clean` (plan) y después `--apply`.
 

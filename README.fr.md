@@ -81,7 +81,7 @@ Les fichiers que vous n'avez jamais modifiés sont mis à jour ; ceux que vous a
 | `local-ci ISSUE` | product owner | Avec `ci: local` : lance `make check` ici sur le commit de la PR et publie le résultat (ship le fait pour vous) |
 | `review ISSUE` | agents | Les deux revues IA dans de nouvelles sessions locales, publiées comme statuts de la PR (quand les revues sont locales) |
 | `checkout-pr ISSUE`, `publish ISSUE --human`, `ship ISSUE... \| --all --human` | `/test` | Mettre une modification sur cette machine pour la tester ; après `pass` + `ship` : fusionner, approuver le déploiement (un seul pour plusieurs), attendre, clore |
-| `worktree status\|new\|prep\|list\|clean` | agents, tout le monde | Un worktree par conversation d'agent ; copie les fichiers locaux listés dans `.worktreeinclude` ; range ceux qui sont terminés |
+| `worktree take\|release\|status\|new\|prep\|list\|clean` | agents, tout le monde | Un worktree par conversation d'agent, réutilisé de ticket en ticket (`release` à chaque passage de relais, `take` réutilise un libre avant d'en créer un autre, jusqu'à `max_worktrees`) ; copie les fichiers locaux listés dans `.worktreeinclude` ; range ceux qui sont terminés |
 | `invite --github USER [--linear-email EMAIL] [--apply]` | admin | Inviter un développeur (droit d'écriture GitHub, pas admin ; accès au tableau ou à l'équipe Linear) |
 | `dev [--apply] [--run-checks]` | développeur | Vérification de la machine, hook de commit, `.env` à partir de l'exemple, vérifications du projet |
 | `doctor [--role admin] [--check-updates]` | tout le monde | Ce qui est fait, ce qui manque et qui doit le faire |

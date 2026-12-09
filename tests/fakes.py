@@ -28,7 +28,10 @@ FAKE_GH = textwrap.dedent('''\
         rs = os.environ.get("FAKE_GH_RULESET")
         if path.endswith("/rulesets") and method == "GET": out([{"id": 1, "name": "HAAM main protection"}] if rs else [])
         if path.endswith("/rulesets/1") and method == "GET": out(json.load(open(rs)))
-        if path.endswith("environments/production") and method == "GET": sys.exit(1)
+        if path.endswith("environments/production") and method == "GET":
+            if os.environ.get("FAKE_GH_ENV_REVIEWERS"):   # an existing environment whose deploys wait for approval
+                out({"protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}]})
+            sys.exit(1)
         if (path.endswith("environments/production") and method == "PUT" and os.environ.get("FAKE_GH_ENV_422")
                 and json.loads(body).get("reviewers")):
             print("gh: Failed to create the environment protection rule (HTTP 422)", file=sys.stderr); sys.exit(1)

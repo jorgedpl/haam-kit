@@ -51,6 +51,7 @@ Each round is one message, with a recommendation per question (`DECISIONS.md` ha
 - Product name, and a short product key (2–5 capital letters, e.g. `ACM`; with Linear, the team key).
 - The GitHub repository (`owner/name`): propose the one from `git remote get-url origin`.
 - The product owner's GitHub username (they decide, test and ship), and one or two backup approvers.
+- **Owner or team** (`mode`): does one owner decide, test and ship every change (`owner`, recommended for a single owner), or does a team of developers do that, each for the changes they build (`team`), while the owner keeps visibility, adds ideas and shapes specs? For `team`, ask for the team's GitHub logins; after `config`, run `python3 tools/haam/haam.py settings --set team_github=<logins> --set mode=team --human`.
 - **Tracker:** GitHub Projects or Linear. Recommend GitHub Projects unless they already work in Linear every day. Mention Linear's free cap and what's automatic only on GitHub Projects (§2's table).
 - Which agent tools the team uses (Claude Code, Cursor, Codex, Grok, Gemini, Copilot).
 - The production URL, or none yet.

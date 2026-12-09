@@ -276,6 +276,73 @@ test('AC7: the gate\'s results on a pull_request_target event are those of every
   assert.equal(docs.status.description, 'Docs-only change: UAT not required');
 });
 
+// ------------------------------------------------------------------------------------------------- AC10
+
+// Team mode (mode: team): the team members in team_github count beside the owner, except on a PR for an issue labelled
+// owner-test, where only the owner's (or a backup approver's) word counts and the no-UAT lane is off.
+const DEV = { login: 'octo-dev', type: 'User' };
+const TEAM = { ...CONFIG, mode: 'team', team_github: ['@Octo-Dev', 'github-actions[bot]'] };
+
+test('AC10: team mode: a team member\'s uat-passed counts; in owner mode it does not', async () => {
+  let r = await gate(withLabels([['uat-passed', DEV]], { config: TEAM }));
+  assert.equal(r.status.state, 'success', r.status.description);
+  assert.equal(r.status.description, 'UAT passed (label by @octo-dev)');
+  r = await gate(withLabels([['uat-passed', DEV]], { config: { ...CONFIG, team_github: ['octo-dev'] } }));
+  assert.equal(r.status.state, 'failure', 'team_github alone, without mode team, counts nobody');
+  assert.equal(r.status.description, 'uat-passed was added by @octo-dev, not the owner or a backup approver in haam.config.json: it doesn\'t count');
+  r = await gate(withLabels([['uat-passed', AGENT]], { config: TEAM }));
+  assert.equal(r.status.state, 'failure', 'someone outside the team');
+  assert.equal(r.status.description, 'uat-passed was added by @octo-agent, not the owner, a backup approver or a team member in haam.config.json: it doesn\'t count');
+});
+
+test('⛔ AC10: team mode: a bot is never a team member, and with no owner nobody counts', async () => {
+  let r = await gate(withLabels([['uat-passed', BOT]], { config: TEAM }));
+  assert.equal(r.status.state, 'failure', 'a bot named in team_github');
+  r = await gate(withLabels([['uat-passed', DEV]], { config: { ...TEAM, product_owner_github: '' } }));
+  assert.equal(r.status.state, 'failure');
+  assert.equal(r.status.description, 'No owner in haam.config.json on main: owner labels don\'t count');
+});
+
+test('⛔ AC10: team mode: on an issue labelled owner-test only the owner\'s pass counts', async () => {
+  const issues = { 5: { labels: ['owner-test'] } };
+  let r = await gate(withLabels([['uat-passed', DEV]], { config: TEAM, issues }));
+  assert.equal(r.status.state, 'failure');
+  assert.equal(r.status.description, 'uat-passed was added by @octo-dev, but #5 is labelled owner-test: only the owner\'s counts');
+  for (const who of [OWNER, BACKUP]) {
+    r = await gate(withLabels([['uat-passed', who]], { config: TEAM, issues }));
+    assert.equal(r.status.state, 'success', who.login);
+  }
+  r = await gate(withLabels([['gate-override', DEV]], { config: TEAM, issues, comments: { 7: [override(DEV)] } }));
+  assert.equal(r.status.state, 'failure', 'nor a team member\'s override');
+  r = await gate(withLabels([['gate-override', OWNER]], { config: TEAM, issues, comments: { 7: [override(DEV)] } }));
+  assert.equal(r.status.state, 'failure');
+  assert.equal(r.status.description, 'OVERRIDE comment by @octo-dev doesn\'t count: only the owner\'s or a backup approver\'s does');
+});
+
+test('AC10: team mode: a team member\'s override counts, and their uat:skip opens the lane unless owner-test', async () => {
+  let r = await gate(withLabels([['gate-override', DEV]], { config: TEAM, comments: { 7: [override(DEV)] } }));
+  assert.equal(r.status.state, 'success', r.status.description);
+  r = await gate(withLabels([['gate-override', DEV]], { config: TEAM, comments: { 7: [override(AGENT)] } }));
+  assert.equal(r.status.description, 'OVERRIDE comment by @octo-agent doesn\'t count: only the owner\'s, a backup approver\'s or a team member\'s does');
+  const world = (labels) => ({
+    config: TEAM,
+    prs: { 7: { number: 7, title: '#5: a change', head: { ref: '5-a-change', sha: 'f'.repeat(40) }, labels: ['uat:skip'], draft: false, auto_merge: null } },
+    events: { 7: [labelled('uat:skip', AGENT)], 5: labels.map((l) => labelled(l, DEV)) },
+    issues: { 5: { labels } },
+  });
+  r = await gate(world(['uat:skip']));
+  assert.equal(r.status.state, 'success', r.status.description);
+  assert.equal(r.outputs.enable, '7', 'it merges by itself');
+  r = await gate(world(['uat:skip', 'owner-test']));
+  assert.equal(r.status.state, 'failure');
+  assert.equal(r.status.description, '#5 is labelled owner-test: the owner tests it');
+  assert.equal(r.outputs.enable, '');
+});
+
+test('AC10: adding or removing owner-test on an issue re-checks its open PRs', () => {
+  assert.match(GATES, /github\.event_name == 'issues' && \(github\.event\.label\.name == 'uat:skip' \|\| github\.event\.label\.name == 'owner-test'\)/);
+});
+
 // ------------------------------------------------------------------------------------------------- AC9
 
 test('AC9: the owner-only block is marked, so a kit merge that drops it fails here', () => {

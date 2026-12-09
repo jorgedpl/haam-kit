@@ -144,6 +144,7 @@ Bugs slaan Discovery en Decision over: **Triage → Ready → In Progress → UA
 |---|---|---|
 | **Product owner** | De persoon die verantwoordelijk is voor productbeslissingen (één per product) | Alles. Eigenaar van G1, goedkeuring bij G2, G4, G5, overrides, prioriteiten |
 | **Developer** | Elke menselijke bijdrager met een eigen Claude-account | Vastleggen, beoordelen, specificeren, bouwen, reviewen, UAT uitvoeren als de product owner dat delegeert; mergen met akkoord van de product owner |
+| **Teamlid** (teammodus) | Een ontwikkelaar in `team_github` bij `mode: team` | Wat de producteigenaar doet bij G1, G2, G4 en G5, voor het werk dat hij oppakt: triëren, specs goedkeuren, de eigen wijzigingen testen, gates overrulen, leveren. Niet de instellingen, en geen issue met `owner-test` |
 | **Agent** | Elke coding-agent-sessie in deze repo, welke tool ook | Vastleggen, beoordelen, spiken, specificeren, bouwen, testen, PR's openen, UAT voorbereiden, statussen in de tracker bijwerken tot en met **UAT**. **Nooit**: G1 beslissen, specs goedkeuren, `uat-passed` zetten, naar `main` mergen, deployen, `gate-override` of `ai-review-overruled` toepassen, de eigen PR's reviewen |
 
 ---

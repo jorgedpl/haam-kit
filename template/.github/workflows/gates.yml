@@ -27,6 +27,9 @@
 # (`backup_approvers_github`) added or wrote them, never a bot; with no owner there, none counts. While agents sign in
 # to GitHub as the owner, GitHub cannot tell the owner from an agent: this stops bots, workflow tokens and every other
 # account, not an agent that ignores AGENTS.md.
+# TEAM MODE (`mode: team` on main): the team members in `team_github` count too, so the person who built a change
+# passes its UAT and the team marks uat:skip, overrides and ships. On a PR for an issue labelled `owner-test` (the
+# owner's opt-in for one change) only the owner's (or a backup approver's) word counts, and the no-UAT lane is off.
 # The changeover: the PR that first brings this file is judged before main has it, and main's old copy knows no
 # `pull_request_target`, so that PR would get no gate at all. So `haam.py update` keeps the lines between the
 # `haam:changeover` markers only while main's copy does not listen to `pull_request_target`: a `pull_request` trigger,
@@ -75,7 +78,7 @@ jobs:
          (github.event.action == 'edited' && github.event.changes.title) ||
          ((github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
           contains(fromJSON('["uat-passed", "gate-override", "uat:skip", "human-review"]'), github.event.label.name)))) ||
-      (github.event_name == 'issues' && github.event.label.name == 'uat:skip') ||
+      (github.event_name == 'issues' && (github.event.label.name == 'uat:skip' || github.event.label.name == 'owner-test')) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
         (startsWith(github.event.comment.body, 'OVERRIDE') || startsWith(github.event.comment.body, 'EMERGENCY BYPASS')))
     runs-on: ${{ vars.HAAM_RUNNER || 'ubuntu-24.04' }}
@@ -151,12 +154,19 @@ jobs:
             // owner's login (product_owner_github in haam.config.json on the default branch) or a backup approver's
             // (backup_approvers_github), compared without regard to case, and never from a bot. With no owner there,
             // nothing counts (fail closed).
+            // Team mode (mode: team): the team members in team_github count too, except on a PR for an issue the owner
+            // labelled owner-test (they test that one themselves). Still never a bot, and nothing with no owner there.
             const login = (v) => typeof v === 'string' ? v.trim().replace(/^@/, '').toLowerCase() : '';
+            const logins = (v) => (Array.isArray(v) ? v : []).map(login).filter(Boolean);
             const ownerLogin = login(settings.product_owner_github);
-            const ownerLogins = ownerLogin === '' ? [] : [ownerLogin].concat(
-              (Array.isArray(settings.backup_approvers_github) ? settings.backup_approvers_github : []).map(login).filter(Boolean));
+            const ownerLogins = ownerLogin === '' ? [] : [ownerLogin].concat(logins(settings.backup_approvers_github));
+            const teamMode = settings.mode === 'team';
+            const teamLogins = ownerLogin === '' || !teamMode ? [] : logins(settings.team_github);
             const isBot = (user) => !user || user.type === 'Bot' || /\[bot\]$/i.test(user.login || '');
-            const isOwner = (user) => ownerLogins.length > 0 && !isBot(user) && ownerLogins.includes((user.login || '').toLowerCase());
+            const isIn = (user, list) => list.length > 0 && !isBot(user) && list.includes((user.login || '').toLowerCase());
+            const isOwner = (user) => isIn(user, ownerLogins);
+            const isTeam = (user) => isOwner(user) || isIn(user, teamLogins);
+            const whose = teamMode ? 'the owner, a backup approver or a team member' : 'the owner or a backup approver';
             const noOwner = 'No owner in haam.config.json on main: owner labels don\'t count';
             // Who added label [name] to issue or PR [n]: the sender while that very label event is handled (the events
             // API can lag a second behind it), else the actor of the latest `labeled` event for it.
@@ -171,13 +181,17 @@ jobs:
               return last ? last.actor : null;
             };
             // Whether [name] on [n] counts; when it is there and does not, why (the gate's description says it).
-            const ownerLabel = async (n, name, labels) => {
+            // [ownerTest]: the issue numbers labelled owner-test (team mode): then only the owner's word counts.
+            const ownerLabel = async (n, name, labels, ownerTest = []) => {
               if (!labels.includes(name)) return { counts: false, why: '' };
               if (ownerLogin === '') return { counts: false, why: noOwner };
               const by = await labelledBy(n, name);
-              if (isOwner(by)) return { counts: true, by: by.login, why: '' };
+              if (ownerTest.length ? isOwner(by) : isTeam(by)) return { counts: true, by: by.login, why: '' };
               const who = by ? by.login : 'unknown';
-              return { counts: false, by: who, why: `${name} was added by @${who}, not the owner or a backup approver in haam.config.json: it doesn't count` };
+              if (ownerTest.length && isTeam(by)) {
+                return { counts: false, by: who, why: `${name} was added by @${who}, but #${ownerTest[0]} is labelled owner-test: only the owner's counts` };
+              }
+              return { counts: false, by: who, why: `${name} was added by @${who}, not ${whose} in haam.config.json: it doesn't count` };
             };
             // <<< owner-only labels
 
@@ -217,7 +231,8 @@ jobs:
                   try {
                     await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: 'uat-passed' });
                     await github.rest.issues.createComment({ owner, repo, issue_number: number,
-                      body: 'New commits after the UAT pass, so `uat-passed` was removed: the owner tests this version again (`/test`).' });
+                      body: 'New commits after the UAT pass, so `uat-passed` was removed: ' +
+                        (teamMode ? 'test this version again (`/test`).' : 'the owner tests this version again (`/test`).') });
                   } catch (e) {
                     core.warning(`Couldn't remove uat-passed: ${e.message}`);   // e.g. removed already by a parallel run
                   }
@@ -265,6 +280,19 @@ jobs:
                   : 'the owner merges it (protected areas)';
               }
 
+              // Team mode: the issues the PR is for that the owner labelled owner-test. Only the owner tests those: a team
+              // member's pass doesn't count and the no-UAT lane doesn't apply.
+              const ownerTest = [];
+              if (teamMode && tracker === 'github' && !docsOnly) {
+                for (const n of prIssues(pr)) {
+                  if (n === number) continue;
+                  try {
+                    const iss = (await github.rest.issues.get({ owner, repo, issue_number: n })).data;
+                    if (!iss.pull_request && iss.labels.some(l => (typeof l === 'string' ? l : l.name) === 'owner-test')) ownerTest.push(n);
+                  } catch (e) { }
+                }
+              }
+
               // The no-UAT lane: every issue the PR is for is an open issue (not a PR) the owner marked uat:skip.
               let lane = false;
               let laneWhy = '';
@@ -282,6 +310,8 @@ jobs:
                   laneWhy = `uat:skip never applies to protected areas (${touched.slice(0, 3).join(', ')}): needs UAT`;
                 } else if (labels.includes('human-review')) {
                   laneWhy = 'uat:skip never applies to protected areas (human-review): needs UAT';
+                } else if (ownerTest.length) {
+                  laneWhy = `#${ownerTest[0]} is labelled owner-test: the owner tests it`;
                 } else if (tracker === 'github') {
                   const ids = prIssues(pr);
                   lane = ids.size > 0;
@@ -299,10 +329,12 @@ jobs:
                       laneWhy = `uat:skip on the PR, but #${n} isn't an open issue the owner marked uat:skip`;
                     } else {
                       // The owner's mark is the owner's: added by the owner's (or a backup approver's) login, never a bot.
+                      // In team mode a team member's mark counts too: the team triages.
                       const skip = await ownerLabel(n, 'uat:skip', names);
                       if (!skip.counts) {
                         lane = false;
-                        laneWhy = ownerLogin === '' ? noOwner : `uat:skip on #${n} was added by @${skip.by}, not the owner: needs UAT`;
+                        laneWhy = ownerLogin === '' ? noOwner
+                          : `uat:skip on #${n} was added by @${skip.by}, not ${teamMode ? 'the owner or a team member' : 'the owner'}: needs UAT`;
                       }
                     }
                   }
@@ -311,10 +343,11 @@ jobs:
                 }
               }
 
-              // The owner's labels, each counted only from the owner's (or a backup approver's) login.
-              const passed = await ownerLabel(number, 'uat-passed', labels);
+              // The owner's labels, each counted only from the owner's (or a backup approver's) login; in team mode a
+              // team member's too, unless an issue is labelled owner-test.
+              const passed = await ownerLabel(number, 'uat-passed', labels, ownerTest);
               if (passed.why) why.push(passed.why);
-              const overridden = await ownerLabel(number, 'gate-override', labels);
+              const overridden = await ownerLabel(number, 'gate-override', labels, ownerTest);
               if (overridden.why) why.push(overridden.why);
 
               let state = 'failure';
@@ -341,13 +374,15 @@ jobs:
                 // "OVERRIDE: <reason>", in capitals (also "OVERRIDE (Level 1, skip UAT) by @user: <reason>")
                 const matching = comments.filter(c =>
                   /^\s*(OVERRIDE|EMERGENCY BYPASS)(\s*\([^)\n]{0,80}\))?(\s+by\s+[^:\n]{1,40})?:\s*\S/.test(c.body));
-                // And only the owner's (or a backup approver's) comment counts, never a bot's.
-                const reason = matching.find(c => isOwner(c.user));
+                // And only the owner's (or a backup approver's) comment counts, never a bot's; in team mode a team
+                // member's too, unless an issue is labelled owner-test.
+                const reason = matching.find(c => ownerTest.length ? isOwner(c.user) : isTeam(c.user));
                 if (reason) {
                   state = 'success';
                   description = `Gate overridden by ${reason.user.login}`;
                 } else if (matching.length) {
-                  description = `OVERRIDE comment by @${matching[0].user ? matching[0].user.login : 'unknown'} doesn't count: only the owner's or a backup approver's does`;
+                  description = `OVERRIDE comment by @${matching[0].user ? matching[0].user.login : 'unknown'} doesn't count: only ` +
+                    (teamMode && !ownerTest.length ? 'the owner\'s, a backup approver\'s or a team member\'s does' : 'the owner\'s or a backup approver\'s does');
                 } else {
                   description = 'gate-override label present but no "OVERRIDE: <reason>" comment';
                 }

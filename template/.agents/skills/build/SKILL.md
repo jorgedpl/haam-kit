@@ -72,7 +72,7 @@ Pushing a branch costs nothing; pull requests are what start CI and the reviews.
 - `git push -u origin <branch>` (free: no workflow runs on branch pushes). **Don't open a PR**: the owner's `/test` opens it after they pass the test (`haam.py publish`), already labelled `uat-passed`, and the checks run once, on exactly what they tested.
 - Run `/uat <ID>`: it moves the issue to `UAT` and tells the owner.
 - **Rework** (label `uat-failed`: the owner's test or the checks found problems): fix every item, push once. If a PR is already open, first turn it back into a draft (`gh pr ready --undo <number>`) so your push doesn't start the checks; the owner's next pass makes it ready again. Then `/uat <ID>` again: changed code is always tested again before it ships.
-- The owner's chat handles everything after the test: the PR, the checks, the reviews and shipping. If the checks or reviews find problems, the issue comes back to you with `uat-failed` and their findings.
+- The owner's chat (in team mode, the chat of the team member who tests it) handles everything after the test: the PR, the checks, the reviews and shipping. If the checks or reviews find problems, the issue comes back to you with `uat-failed` and their findings.
 
 ### Checks-first: PR and checks, then the owner tests
 - Commits: `<ID>: <imperative summary>`.

@@ -144,6 +144,7 @@ Bugs überspringen Discovery und Decision: **Triage → Ready → In Progress �
 |---|---|---|
 | **Product Owner** | Die Person, die für Produktentscheidungen verantwortlich ist (eine pro Produkt) | Alles. Verantwortet G1, die Freigabe an G2, G4, G5, Overrides, Prioritäten |
 | **Developer** | Jede mitwirkende Person mit eigenem Claude-Konto | Erfassen, bewerten, spezifizieren, bauen, reviewen, den UAT durchführen, wenn der Product Owner das überträgt; mergen mit dem OK des Product Owners |
+| **Teammitglied** (Team-Modus) | Ein Entwickler in `team_github`, wenn `mode: team` | Was der Product Owner bei G1, G2, G4 und G5 tut, für die Arbeit, die er übernimmt: triagieren, Specs freigeben, die eigenen Änderungen testen, Gates übersteuern, shippen. Nicht die Einstellungen und kein Issue mit `owner-test` |
 | **Agent** | Jede Coding-Agent-Sitzung in diesem Repo, egal mit welchem Tool | Erfassen, bewerten, Spikes bauen, spezifizieren, bauen, testen, PRs öffnen, den UAT vorbereiten, Status im Tracker bis **UAT** aktualisieren. **Nie**: über G1 entscheiden, Specs freigeben, `uat-passed` setzen, nach `main` mergen, deployen, `gate-override` oder `ai-review-overruled` setzen, eigene PRs reviewen |
 
 ---

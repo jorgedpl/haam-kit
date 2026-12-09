@@ -6,6 +6,18 @@ Each release lists **Migration** steps when a project needs to do more than run 
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-09
+
+### Added
+- **Team mode: the team holds the gates, and the owner is no longer the step every change waits for.** New setting `mode` (Team) and the list `team_github`. With `owner`, the default, nothing changes. With `team`, the people in `team_github` hold the gates beside the owner and the backup approvers:
+  - the release gate counts their `uat-passed`, `uat:skip` and `gate-override` with its `OVERRIDE:` comment, and the AI reviews count their `ai-review-overruled`, as they count the owner's. Never a bot, and nobody without `product_owner_github`;
+  - so the developer who built a change tests it (`/test`), passes it and ships it from their own chat, and they triage, decide and approve specs too. AGENTS.md tells agents to read "the owner" in the skills as the person running the chat, except for the settings and `owner-test`;
+  - production deploys can be approved by the team as well (`settings --apply` or `github --apply`; a GitHub environment takes at most 6 approvers, and the tool says who is left out);
+  - the owner keeps visibility and their levers: ideas, epics, specs and priorities. To test one change themselves, they label its issue `owner-test`: then only their (or a backup approver's) pass and override count, the no-UAT lane is off, and adding or removing the label re-checks the open PRs.
+- `/haam-setup` asks whether one owner or a team holds the gates; `/haam-settings`, AGENTS.md §2, §3 and §7, `/work`, `/build` and `/test` describe team mode. README, GATES.md, LIFECYCLE.md (a team member role) and DECISIONS.md describe it in every language.
+
+**Migration:** none. To turn it on: `python3 tools/haam/haam.py settings --set team_github=alice,bob --set mode=team --apply --human` (`--apply` lets the team approve deploys), then merge `haam.config.json` to `main`: the gate and the reviews read it there. Consider `deploy_approval: automatic` and a higher `max_in_uat` for a whole team's tests.
+
 ## [1.22.0] - 2026-12-08
 
 ### Added
@@ -585,7 +597,8 @@ First public release.
 - Setup tool `haam.py`: `install`, `update`, `config`, `agents`, `github`, `linear`, `invite`, `dev`, `doctor`, `version`, with version tracking in `haam.lock.json`.
 - Docs: methodology, gates, adoption guide, per-agent setup, GitHub and Linear setup, developer onboarding, templates (idea, bug, assessment, spec, UAT plan, ADR).
 
-[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.22.0...HEAD
+[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.23.0...HEAD
+[1.23.0]: https://github.com/jorgedpl/haam-kit/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/jorgedpl/haam-kit/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/jorgedpl/haam-kit/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/jorgedpl/haam-kit/compare/v1.19.0...v1.20.0

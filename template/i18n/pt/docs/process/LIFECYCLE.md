@@ -144,6 +144,7 @@ Os bugs pulam Discovery e Decision: **Triage → Ready → In Progress → UAT �
 |---|---|---|
 | **Product owner** | A pessoa responsável pelas decisões de produto (uma por produto) | Tudo. É dono do G1, da aprovação do G2, do G4, do G5, dos overrides e das prioridades |
 | **Desenvolvedor** | Qualquer pessoa que contribui e tem a própria conta do Claude | Capturar, avaliar, escrever specs, construir, revisar, rodar o UAT se o product owner delegar; fazer merge com o OK do product owner |
+| **Membro da equipe** (modo equipe) | Um desenvolvedor listado em `team_github` quando `mode: team` | O que o responsável pelo produto faz em G1, G2, G4 e G5, para o trabalho que assume: fazer triagem, aprovar specs, testar as mudanças que constrói, fazer override, publicar. Nem as configurações, nem uma issue marcada com `owner-test` |
 | **Agente** | Qualquer sessão de agente de programação neste repo, seja qual for a ferramenta | Capturar, avaliar, fazer spikes, escrever specs, construir, testar, abrir PRs, preparar o UAT, atualizar os status no tracker até **UAT**. **Nunca**: decidir o G1, aprovar specs, definir `uat-passed`, fazer merge na `main`, fazer deploy, aplicar `gate-override` ou `ai-review-overruled`, revisar os próprios PRs |
 
 ---

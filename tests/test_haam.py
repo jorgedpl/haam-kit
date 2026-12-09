@@ -716,6 +716,66 @@ class TestAgentsDoctorDev(ToolTestCase):
         self.run_tool("ci-settings", "--review", "github", "--human", tool=tool)
         self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["review"], "github")
 
+    def test_settings_team_mode_needs_the_team_and_the_owner(self):
+        """mode: team counts team_github at the gates beside the owner: it needs both, and the logins must be logins."""
+        self.install()
+        tool = self.installed_tool()
+        cfg_of = lambda: json.loads((self.proj / "haam.config.json").read_text())
+        res = json.loads(self.run_tool("settings", "--json", tool=tool).stdout)
+        keys = {r["key"]: r for r in res["settings"]}
+        self.assertEqual((keys["mode"]["value"], keys["mode"]["group"]), ("owner", "Team"))
+        self.assertEqual(res["team_github"], [])
+        self.run_tool("config", "--owner", "octo-owner", tool=tool)
+        p = self.run_tool("settings", "--set", "mode=team", "--human", tool=tool, check=False)
+        self.assertNotEqual(p.returncode, 0)                                       # no team yet
+        self.assertIn("team_github", p.stderr)
+        p = self.run_tool("settings", "--set", "team_github=alice,not a login", "--human", tool=tool, check=False)
+        self.assertNotEqual(p.returncode, 0)
+        res = json.loads(self.run_tool("settings", "--set", "team_github=alice,@bob,alice", "--set", "mode=team",
+                                       "--human", "--json", tool=tool).stdout)
+        self.assertEqual((cfg_of()["mode"], cfg_of()["team_github"]), ("team", ["alice", "bob"]))
+        self.assertEqual(res["team_github"], ["alice", "bob"])
+        p = self.run_tool("settings", "--set", "team_github=", "--human", tool=tool, check=False)
+        self.assertNotEqual(p.returncode, 0)                                       # team mode can't empty the team
+        self.assertEqual(cfg_of()["team_github"], ["alice", "bob"])
+        self.assertIn("team_github        alice, bob", self.run_tool("settings", tool=tool).stdout)
+        self.run_tool("settings", "--set", "mode=owner", "--human", tool=tool)
+        self.run_tool("settings", "--set", "team_github=", "--human", tool=tool)   # back in owner mode it may
+        self.assertEqual(cfg_of()["team_github"], [])
+        cfg = cfg_of()
+        cfg["product_owner_github"] = ""
+        (self.proj / "haam.config.json").write_text(json.dumps(cfg))
+        p = self.run_tool("settings", "--set", "team_github=alice", "--set", "mode=team", "--human", tool=tool,
+                          check=False)
+        self.assertNotEqual(p.returncode, 0)                                       # nobody counts without an owner
+        self.assertIn("owner", p.stderr)
+
+    def test_deploy_approvers_add_the_team_in_team_mode_up_to_six(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("haam_mod", TOOL)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        cfg = {"product_owner_github": "own", "backup_approvers_github": ["bak"], "team_github": ["a", "@B", "own"]}
+        self.assertEqual(mod.deploy_approvers(dict(cfg)), ["own", "bak"])          # owner mode: not the team
+        self.assertEqual(mod.deploy_approvers(dict(cfg, mode="team")), ["own", "bak", "a", "B"])
+        rep = mod.Report()
+        many = dict(cfg, mode="team", team_github=[f"dev{i}" for i in range(8)])
+        self.assertEqual(len(mod.deploy_approvers(many, rep)), 6)                 # GitHub takes at most 6
+        self.assertIn("at most 6", json.dumps(rep.sections))
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_review_overrule_counts_the_team_only_in_team_mode(self):
+        """review.yml's own jq filter: who may add ai-review-overruled."""
+        text = (KIT / ".github/workflows/review.yml").read_text()
+        filt = re.search(r"\| jq -r '(def l:.*?)' 2>/dev/null", text, re.S).group(1)
+        def who(cfg):
+            p = subprocess.run(["jq", "-r", filt], input=json.dumps(cfg), capture_output=True, text=True, check=True)
+            return p.stdout.split()
+        cfg = {"product_owner_github": "Own", "backup_approvers_github": ["bak"], "team_github": ["@Dev"]}
+        self.assertEqual(who(cfg), ["own", "bak"])
+        self.assertEqual(who(dict(cfg, mode="team")), ["own", "bak", "dev"])
+        self.assertEqual(who({"team_github": ["dev"], "mode": "team"}), [])         # no owner: nobody
+
     def test_settings_window_counts_at_once_everywhere_and_ends_by_itself(self):
         import datetime
         self.install()
@@ -897,6 +957,15 @@ class TestGitHub(ToolTestCase):
         sets = [r["args"][2:5] for r in self.requests() if r["args"][:2] == ["variable", "set"]]
         self.assertIn(["HAAM_CI", "--body", "local"], sets)
         self.assertIn(["HAAM_NIGHTLY", "--body", "off"], sets)
+
+    def test_settings_apply_lets_the_team_approve_deploys_in_team_mode(self):
+        self.env = {**self.env, "FAKE_GH_ENV_REVIEWERS": "1"}
+        self.run_tool("settings", "--set", "team_github=octo-dev,octo-qa", "--set", "mode=team", "--apply", "--human",
+                      tool=self.installed_tool())
+        envs = [json.loads(r["body"]) for r in self.writes() if any(x.endswith("environments/production") for x in r["args"])]
+        self.assertEqual(len(envs[-1]["reviewers"]), 3)                       # the owner and the two team members
+        users = [x for r in self.requests() for x in r["args"] if x.startswith("users/")]
+        self.assertEqual(users, ["users/octocat", "users/octo-dev", "users/octo-qa"])
 
     def test_existing_ruleset_is_merged_not_overwritten(self):
         rs = self.tmp / "ruleset.json"

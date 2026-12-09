@@ -37,6 +37,6 @@ With `epic <ID>`: if the epic has the label `mode:epic-build` (the owner's decis
 3. **One issue at a time.** Don't start another item unless the human asked for more (e.g. "and keep going"). If they did, now or later in this chat, first run `python3 tools/haam/haam.py worktree take --json --by "<your tool>, /work <stream>"` here. `"here": true`: carry on in this worktree from step 3. Otherwise another chat took it after you released it, and `take` gave you another one (`path`): Claude Code, enter it with `EnterWorktree` (if it refuses, e.g. a `worktree_dir` outside `.claude/worktrees`, ask the human to start a new chat with `/work`); other tools, ask the human to open it in a new window. Then go to step 2.
 4. Nothing to pick? Report what's waiting on the human, as `/next` does, and stop.
 
-**Never run `ship` from here.** Only the owner's own chat, in the main folder, merges and deploys (`/test`).
+**Never run `ship` from here.** Only a person's own chat, in the main folder, merges and deploys (`/test`): the owner's, or in team mode a team member's.
 
 Worktrees are tidied later with `python3 tools/haam/haam.py worktree clean` (plan), then `--apply` (after each ship, with `worktree_cleanup: after-ship`). It only removes worktrees whose work is merged or abandoned and that have nothing unsaved; a free one stays a week, for the next chat to reuse.

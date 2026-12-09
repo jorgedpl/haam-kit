@@ -10,7 +10,7 @@
 # Branch protection on `main` requires both. Only two things can turn them green:
 # a passing review, or the owner adding the PR label `ai-review-overruled` (only the login that is
 # `product_owner_github` or one of `backup_approvers_github` in haam.config.json on the base branch, never a bot;
-# anyone else's is ignored).
+# in team mode, `mode: team`, one of `team_github` too; anyone else's is ignored).
 # The files that steer the reviewers (AGENTS.md, CLAUDE.md and its imports, nested AGENTS.md and CLAUDE.md, .agents/,
 # .claude/, docs/process/GATES.md) are the base branch's in both review jobs: a PR's changes to them are in
 # its diff, never in the instructions of the review that judges it.
@@ -76,11 +76,12 @@ jobs:
           # >>> owner-only labels
           # ai-review-overruled counts only from the owner's login or a backup approver's: product_owner_github and
           # backup_approvers_github in haam.config.json on the base branch, compared without regard to case, never a
-          # bot. With no owner there, it never counts.
+          # bot; in team mode (mode: team) a team member's in team_github too. With no owner there, it never counts.
           owner_logins=$(gh api "repos/$REPO/contents/haam.config.json?ref=$BASE_REF" --jq .content 2>/dev/null | base64 -d 2>/dev/null \
             | jq -r 'def l: if type == "string" then ascii_downcase | ltrimstr("@") else "" end;
                      if ((.product_owner_github // "") | l) == "" then empty
-                     else ([.product_owner_github] + ((.backup_approvers_github // []) | if type == "array" then . else [] end))
+                     else ([.product_owner_github] + ((.backup_approvers_github // []) | if type == "array" then . else [] end)
+                           + (if .mode == "team" then ((.team_github // []) | if type == "array" then . else [] end) else [] end))
                           | map(l) | map(select(. != "")) | .[] end' 2>/dev/null || true)
           is_owner() {  # login type
             [ -n "$owner_logins" ] && [ -n "$1" ] && [ "$2" != "Bot" ] || return 1

@@ -81,7 +81,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.22.0"
+VERSION = "1.23.0"
 CONFIG_NAME = "haam.config.json"
 LOCK_NAME = "haam.lock.json"
 KIT_REPO = "jorgedpl/haam-kit"
@@ -110,6 +110,11 @@ DEFAULT_CONFIG = {
     "default_branch": "main",
     "product_owner_github": "",
     "backup_approvers_github": [],
+    # owner: the owner holds the gates (decides, tests, ships). team: the team members in team_github hold them too, so
+    # nothing on the way to production waits for the owner; the owner still sees everything, adds ideas, shapes specs
+    # and tests the changes they label owner-test themselves.
+    "mode": "owner",
+    "team_github": [],           # team mode: the GitHub logins whose word counts at the gates beside the owner's
     "production_url": "",
     "agents": ["claude", "cursor", "codex", "grok"],
     "deploy": "github",          # github: deploy.yml runs on merge; manual: the owner deploys by hand
@@ -185,6 +190,13 @@ def required_checks(cfg):
 # The owner's choices: what each setting does, its options and the trade-off. `haam.py settings` shows them,
 # /haam-settings walks through them, `settings --set key=value` changes one, `settings --apply` syncs GitHub.
 SETTINGS = [
+    ("Team", "mode", ["owner", "team"], "Who holds the gates: you alone, or your team.", {
+        "owner": "You decide on ideas and specs, test every change (or mark what skips your test) and ship it. Most "
+                 "control; you are the step every change waits for. (Recommended for one owner)",
+        "team": "The people in team_github hold the gates too: they triage, approve specs, test the changes they "
+                "build and ship them, so nothing on the way to production waits for you. You see all the work, add "
+                "ideas, shape epics and specs, set priorities, and test any change yourself by labelling its issue "
+                "owner-test (then only your pass counts). Set team_github first (--set team_github=alice,bob)."}),
     ("Testing", "flow", ["test-first", "checks-first"], "When you test a change.", {
         "test-first": "You test the agent's branch before any PR exists; the PR and its checks come after your pass, "
                       "once. Fewest Actions minutes. (Recommended)",
@@ -1716,8 +1728,7 @@ def cmd_github(args):
 
     # Production environment
     rep.section("Production environment (Gate G5)")
-    approvers = [cfg.get("product_owner_github")] + list(cfg.get("backup_approvers_github") or [])
-    approvers = [a for a in approvers if a]
+    approvers = deploy_approvers(cfg, rep)
     if not approvers:
         rep.add("fail", "No approver configured", "set product_owner_github")
         rep.action(WHO_AGENT, "Set the approver", "python3 tools/haam/haam.py config --owner USER")
@@ -5267,9 +5278,38 @@ def github_variables(cfg):
 HAAM_CHECKS = set(REQUIRED_CHECKS) | {"ci-local"}
 
 
+def team_logins(cfg):
+    """team_github as a clean list of logins (no @)."""
+    v = cfg.get("team_github") or []
+    return [x.strip().lstrip("@") for x in (v if isinstance(v, list) else [])
+            if isinstance(x, str) and x.strip().lstrip("@")]
+
+
+GITHUB_MAX_REVIEWERS = 6        # a GitHub environment takes at most 6 required reviewers
+
+
+def deploy_approvers(cfg, rep=None):
+    """Who may approve a production deploy: the owner and the backup approvers; in team mode the team too, up to
+    GitHub's 6 (a warning names the rest)."""
+    people = [cfg.get("product_owner_github")] + list(cfg.get("backup_approvers_github") or [])
+    if setting_value(cfg, "mode") == "team":
+        people += team_logins(cfg)
+    seen, out = set(), []
+    for a in people:
+        a = (a or "").strip().lstrip("@")
+        if a and a.lower() not in seen:
+            seen.add(a.lower())
+            out.append(a)
+    if len(out) > GITHUB_MAX_REVIEWERS and rep is not None:
+        rep.add("warn", f"A GitHub environment takes at most {GITHUB_MAX_REVIEWERS} reviewers: "
+                f"{', '.join(out[GITHUB_MAX_REVIEWERS:])} can't approve deploys",
+                "in team mode, consider settings --set deploy_approval=automatic (the merge is the team's decision)")
+    return out[:GITHUB_MAX_REVIEWERS]
+
+
 def set_production_env(cfg, repo, rep):
     """Production environment: the owner (and backups) must approve each deploy, unless deploy_approval is automatic."""
-    approvers = [a for a in [cfg.get("product_owner_github")] + list(cfg.get("backup_approvers_github") or []) if a]
+    approvers = deploy_approvers(cfg, rep)
     automatic = setting_value(cfg, "deploy_approval") == "automatic"
     reviewers = []
     if not automatic:
@@ -5386,6 +5426,14 @@ def cmd_settings(args):
             continue
         if k == "owner_test_paths":        # one area per --set: <area>=<pattern>,<pattern> (empty: remove it)
             changed[k] = set_owner_test_area(changed.get(k, owner_test_areas(cfg)), v)
+            continue
+        if k == "team_github":             # the whole list: --set team_github=alice,bob (empty: nobody)
+            names = [x.strip().lstrip("@") for x in v.split(",") if x.strip().lstrip("@")]
+            bad = [x for x in names if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", x)]
+            if bad:
+                sys.exit(f"team_github: {', '.join(bad)} isn't a GitHub login. Give logins, comma-separated: "
+                         "--set team_github=alice,bob")
+            changed[k] = list(dict.fromkeys(names))
             continue
         if k not in SETTING_KEYS:
             sys.exit(f"Unknown setting '{k}'. Settings: {', '.join(SETTING_KEYS)} (protected areas: config --protected)")
@@ -5544,6 +5592,13 @@ def settings_change(args, root, cfg, rep, changed, refused, note, pr):
             ("uat" in changed or "grouping" in changed):
         sys.exit("uat agents-verify needs grouping release for now: a verified change joins the next release on your "
                  "`ship`. One PR per change for verified tickets isn't in the kit yet.")
+    if (changed.get("mode") or setting_value(cfg, "mode")) == "team" and ("mode" in changed or "team_github" in changed):
+        if not team_logins({"team_github": changed.get("team_github", cfg.get("team_github"))}):
+            sys.exit("mode team needs team_github first: the GitHub logins whose word counts at the gates beside yours "
+                     "(--set team_github=alice,bob --set mode=team). Without them only you could pass a change.")
+        if not cfg.get("product_owner_github"):
+            sys.exit("mode team still needs the owner (config --owner <login>): the gates count nobody without one, "
+                     "and only the owner's pass counts on an issue labelled owner-test.")
     if "owner_test_paths" in changed:
         tracked = git_out(root, "ls-files").splitlines()
         for area, pats in changed["owner_test_paths"].items():
@@ -5567,7 +5622,7 @@ def settings_change(args, root, cfg, rep, changed, refused, note, pr):
                      "options": list(opts) if isinstance(opts, list) else [], "what": what, "options_help": helps,
                      "changed_now": key in changed or key in note["opened"]})
     res = {"settings": rows, "protected_paths": cfg.get("protected_paths"), "heavy_runs": cfg.get("heavy_runs") or [],
-           "owner_test_paths": owner_test_areas(cfg),
+           "owner_test_paths": owner_test_areas(cfg), "team_github": team_logins(cfg),
            "batch_window": window, "windows": windows, "windows_opened": note["opened"], "windows_ended": note["ended"],
            "github_variables": github_variables(cfg),
            "required_checks": required_checks(cfg), "applied": [], "changed": changed, "refused": refused,
@@ -5624,7 +5679,8 @@ def settings_change(args, root, cfg, rep, changed, refused, note, pr):
         now_auto = code == 0 and isinstance(env, dict) and not any(
             r.get("type") == "required_reviewers" and (r.get("reviewers") or []) for r in env.get("protection_rules") or [])
         want_auto = setting_value(cfg, "deploy_approval") == "automatic"
-        if code == 0 and want_auto != now_auto:
+        # A new team (mode, team_github) changes who approves deploys, as switching approval on or off does.
+        if code == 0 and (want_auto != now_auto or (not want_auto and {"mode", "team_github"} & set(changed))):
             c_e, e_e, _ = set_production_env(cfg, repo, rep)
             if c_e != 0:
                 rep.add("warn", "Couldn't change the production approval", (e_e or "")[:160] + (
@@ -5659,6 +5715,8 @@ def settings_change(args, root, cfg, rep, changed, refused, note, pr):
             for o in r["options"]:
                 print(f"      {'→' if o == r['value'] else '·'} {o}: {r['options_help'].get(o, '')}")
     print(f"\n  protected_paths    {', '.join(cfg.get('protected_paths') or [])}")
+    team = team_logins(cfg)
+    print("  team_github        " + (", ".join(team) if team else "(none: needed before mode team)"))
     areas = owner_test_areas(cfg)
     print("  owner_test_paths   " + ("; ".join(f"{a}: {', '.join(p_)}" for a, p_ in areas.items()) if areas else
                                     "(none: needed before uat agents-verify)"))
@@ -5688,7 +5746,7 @@ def settings_change(args, root, cfg, rep, changed, refused, note, pr):
     for r_ in refused:
         print(f"{BAD} Not changed: {r_}")
     if not args.apply and not note["opened"] and not note["ended"]:
-        print(f"{INFO} Settings that change GitHub (runner, review, ci, nightly, deploy_approval) take effect with "
+        print(f"{INFO} Settings that change GitHub (runner, review, ci, nightly, deploy_approval, mode, team_github) take effect with "
               "--apply." + (" With the main folder busy, --apply reads main's settings: run it once this PR merges "
                             "(or with these --set in one call)." if pr else " Then commit haam.config.json."))
     rep.print(False) if args.apply else None

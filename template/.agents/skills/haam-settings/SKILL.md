@@ -23,6 +23,7 @@ This skill runs only when a human types it, in their own chat in the project's m
 For each area (or only the one asked for), show a short table: setting · now · options · what it means for them. Recommend one option and say why in one line, based on their numbers, not in general. Ask: *"Keep, or change? (e.g. `ci local`, `review protected-only`)"*. Then wait.
 
 The areas and their settings:
+- **Team:** `mode` (owner | team) and `team_github`. `owner` (the default): the owner decides, tests and ships every change, the step every change waits for. `team`: the people in `team_github` hold the gates too (they triage, approve specs, test the changes they build and ship them), so nothing on the way to production waits for the owner; the owner sees all the work, adds ideas, shapes epics and specs, sets priorities, and tests a change themselves by labelling its issue `owner-test`. Set the team first, in one call: `settings --set team_github=alice,bob --set mode=team --apply --human` (`--apply` lets the team approve deploys). Recommend `team` when several people build with agents and each can judge their own changes; then suggest `deploy_approval: automatic` (a GitHub environment takes at most 6 approvers, and the team's merge is the decision) and raising `max_in_uat` for the whole team's tests.
 - **Testing:**
   - `flow` (test-first | checks-first);
   - `uat` (owner-decides | always | bugs-skip | agents-verify);
@@ -75,7 +76,7 @@ Point out combinations that undo each other's safety, in one line each, and let 
    - the required checks (for example `ci-local` instead of `ci`, or dropping `ci` when `ci` is `off`);
    - the production approval.
 
-   With the main folder busy, `--apply` on its own reads the settings on `origin/main`, not the open settings PR: when a change needs `--apply` (runner, review, ci, nightly, deploy_approval), run `settings --set key=value --apply --human` in one call once the owner said OK, or `--apply` after the PR merges.
+   With the main folder busy, `--apply` on its own reads the settings on `origin/main`, not the open settings PR: when a change needs `--apply` (runner, review, ci, nightly, deploy_approval, mode, team_github), run `settings --set key=value --apply --human` in one call once the owner said OK, or `--apply` after the PR merges.
 4. The settings take effect for agents and the gate once `haam.config.json` is on `main`. If step 1 saved it in the main folder, commit it on a branch (`chore/haam-settings`) and open the PR (if step 1 already opened one, there's nothing to do here). `haam.config.json` is a protected file, so the human reviews and merges it: with `/test` and `ship`, or in GitHub.
 
 ## 4. Reply

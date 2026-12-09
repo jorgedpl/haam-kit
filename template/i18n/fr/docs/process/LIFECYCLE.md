@@ -144,6 +144,7 @@ Les bugs sautent Discovery et Decision : **Triage → Ready → In Progress → 
 |---|---|---|
 | **Product owner** | La personne responsable des décisions produit (une par produit) | Tout. Responsable de G1, de l'approbation en G2, de G4, de G5, des dérogations et des priorités |
 | **Développeur** | Toute personne qui contribue avec son propre compte Claude | Capturer, évaluer, rédiger des specs, construire, relire, mener l'UAT si le product owner le lui délègue ; fusionner avec l'accord du product owner |
+| **Membre de l'équipe** (mode équipe) | Un développeur listé dans `team_github` quand `mode: team` | Ce que fait le responsable produit à G1, G2, G4 et G5, pour le travail qu'il prend : trier, approuver les specs, tester les modifications qu'il construit, contourner une porte, livrer. Ni les réglages, ni une issue marquée `owner-test` |
 | **Agent** | Toute session d'agent de code dans ce dépôt, quel que soit l'outil | Capturer, évaluer, faire un spike, rédiger des specs, construire, tester, ouvrir des PR, préparer l'UAT, mettre à jour les statuts dans l'outil de suivi jusqu'à **UAT**. **Jamais** : décider G1, approuver des specs, poser `uat-passed`, fusionner dans `main`, déployer, poser `gate-override` ou `ai-review-overruled`, relire ses propres PR |
 
 ---

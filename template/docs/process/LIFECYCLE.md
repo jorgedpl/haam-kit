@@ -144,6 +144,7 @@ Bugs skip Discovery and Decision: **Triage → Ready → In Progress → UAT →
 |---|---|---|
 | **Product owner** | The person accountable for product decisions (one per product) | Everything. Owns G1, G2 approval, G4, G5, overrides, priorities |
 | **Developer** | Any human contributor with their own Claude account | Capture, assess, spec, build, review, run UAT if delegated by the product owner; merge with the product owner's OK |
+| **Team member** (team mode) | A developer listed in `team_github` when `mode: team` | What the product owner does at G1, G2, G4 and G5, for the work they take on: triage, approve specs, test the changes they build, override, ship. Not the settings, and not an issue labelled `owner-test` |
 | **Agent** | Any coding-agent session in this repo, whatever the tool | Capture, assess, spike, spec, build, test, open PRs, prepare UAT, update tracker statuses up to **UAT**. **Never**: decide G1, approve specs, set `uat-passed`, merge to `main`, deploy, apply `gate-override` or `ai-review-overruled`, review their own PRs |
 
 ---

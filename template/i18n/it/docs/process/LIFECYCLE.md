@@ -144,6 +144,7 @@ I bug saltano Discovery e Decision: **Triage → Ready → In Progress → UAT �
 |---|---|---|
 | **Product owner** | La persona responsabile delle decisioni di prodotto (una per prodotto) | Tutto. Responsabile di G1, approvazione del G2, G4, G5, override, priorità |
 | **Sviluppatore** | Qualsiasi persona che contribuisce con il proprio account Claude | Raccogliere, valutare, scrivere specifiche, costruire, revisionare, fare la UAT se delegata dal product owner; fare il merge con l'OK del product owner |
+| **Membro del team** (modalità team) | Uno sviluppatore elencato in `team_github` quando `mode: team` | Quello che fa il responsabile di prodotto a G1, G2, G4 e G5, per il lavoro che prende in carico: fare triage, approvare specifiche, testare le modifiche che costruisce, fare override, rilasciare. Non le impostazioni, né una issue marcata `owner-test` |
 | **Agente** | Qualsiasi sessione di agente di coding in questo repo, con qualunque strumento | Raccogliere, valutare, fare spike, scrivere specifiche, costruire, testare, aprire PR, preparare la UAT, aggiornare gli stati del tracker fino a **UAT**. **Mai**: decidere il G1, approvare specifiche, impostare `uat-passed`, fare il merge su `main`, fare il deploy, applicare `gate-override` o `ai-review-overruled`, revisionare le proprie PR |
 
 ---

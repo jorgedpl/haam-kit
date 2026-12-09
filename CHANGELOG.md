@@ -6,6 +6,18 @@ Each release lists **Migration** steps when a project needs to do more than run 
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-08
+
+### Added
+- **The docs lane: docs-only PRs of epic briefs, specs and assessments can merge by themselves.** New setting `docs_merge` (Shipping). With `owner`, the default, nothing changes: CI, the AI reviews and the release gate pass a docs-only PR without running, and the owner merges it. With `auto`, the gate turns on GitHub's auto-merge for a docs-only PR whose files are all under `docs/epics/`, `docs/specs/` or `docs/assessments/`, so a brief from `/epic` or a split spec from `/spec` reaches `main` without a click. Agents still never merge.
+  - Content the owner approves in chat anyway. Anything agents read as rules still waits for the owner: `docs/process/`, `docs/product/`, ADRs in `docs/decisions/`, `docs/templates/`, `AGENTS.md`, the skills, any `.md` outside `docs/`, and every protected path. A file moved in from outside counts by its old path too.
+  - The gate's description says which lane applies, or why the owner merges it (for example `docs/decisions/0002-use-x.md isn't a brief, spec or assessment`).
+  - An approved spec changed this way is still caught when it's built: the build PR's reviewer compares `docs/specs/` with the approved commit.
+  - GitHub Projects only, with the `HAAM_PROJECT_TOKEN` secret, as for the no-UAT lane. Unlike that lane, it doesn't depend on the `ci` and `review` settings, because docs-only PRs skip both.
+- `/epic` and `/spec` open their docs PRs ready, not draft, and say who merges them. AGENTS.md §7, `/haam-settings`, GATES.md, LIFECYCLE.md, DECISIONS.md and GITHUB-SETUP.md describe the lane, in every language.
+
+**Migration:** none. To turn it on: `python3 tools/haam/haam.py settings --set docs_merge=auto --human`, merge `haam.config.json` to `main` (the gate reads it there), and make sure auto-merge is allowed (`haam.py github --apply`).
+
 ## [1.21.0] - 2026-12-08
 
 ### Changed
@@ -573,7 +585,8 @@ First public release.
 - Setup tool `haam.py`: `install`, `update`, `config`, `agents`, `github`, `linear`, `invite`, `dev`, `doctor`, `version`, with version tracking in `haam.lock.json`.
 - Docs: methodology, gates, adoption guide, per-agent setup, GitHub and Linear setup, developer onboarding, templates (idea, bug, assessment, spec, UAT plan, ADR).
 
-[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.21.0...HEAD
+[Unreleased]: https://github.com/jorgedpl/haam-kit/compare/v1.22.0...HEAD
+[1.22.0]: https://github.com/jorgedpl/haam-kit/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/jorgedpl/haam-kit/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/jorgedpl/haam-kit/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/jorgedpl/haam-kit/compare/v1.18.0...v1.19.0

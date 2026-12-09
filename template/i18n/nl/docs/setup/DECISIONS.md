@@ -97,6 +97,7 @@ De twee AI-reviews draaien met één repository-secret, die de product owner in 
 | `runner` | `github` | `self-hosted`: een private repository met zware builds en een machine die aan blijft staan | Onderhoud. Nooit voor publieke repositories |
 | `deploy` | `github`: `deploy.yml` deployt bij de merge | `manual`: je deployt op een andere manier | `ship` wacht tot je "live" zegt |
 | `deploy_approval` | `each`: elke deploy wacht op je goedkeuring | `automatic`: je abonnement kan deploys niet laten wachten (§1), of je koos `uat: always` | Een gemergede wijziging gaat live zonder laatste blik |
+| `docs_merge` | `owner`: jij merget PR's met alleen docs (één klik, of `ship`) | `auto`: agents schrijven veel epic-briefings, gesplitste specs en beoordelingen die je toch al in de chat goedkeurt | Een briefing, spec of beoordeling komt zonder laatste blik op `main` (een goedgekeurde spec kan nog steeds niet ongemerkt veranderen) |
 | `worktree_cleanup` | `after-ship` | `manual`: je ruimt worktrees liever zelf op | Schijfruimte |
 | `worktree_dir` | `.claude/worktrees` | een naastgelegen map (bijv. `../connect-wt`) wanneer je de kopieën van de agents buiten de repository wilt | De paden in `/work` en `doctor` volgen die |
 | `max_worktrees` | `0`: geen plafond; chats hergebruiken vrije worktrees toch al | het grootste aantal chats dat je tegelijk draait, in een grote repository (elke kopie met haar afhankelijkheden neemt gigabytes in) | Bij het plafond wacht een nieuwe chat tot er een vrijkomt |

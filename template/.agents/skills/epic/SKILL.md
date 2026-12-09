@@ -41,11 +41,11 @@ Possible changes: close a duplicate (link the original), merge two issues (move 
 
 ## 6. Apply what was confirmed
 - Tracker: create, link, rewrite, comment, set priorities exactly as confirmed. GitHub: new issues `issue create … --parent <epic>` (with `--field` for every name in `required_issue_fields` when set); rewrites `issue edit <n> --title "…" --body-file <file>`; moving out `issue unlink <n>`. Closing duplicates is a Canceled move: on GitHub add `--human` (allowed here because the human confirmed it). Comment on each changed issue: `🧩 Epic <ID>: <what changed and why>`.
-- Git: commit the brief on a docs branch from `origin/main` (`docs/<issue-id>-epic`), open a docs PR, and link it on the epic with a comment.
+- Git: commit the brief on a docs branch from `origin/main` (`docs/<issue-id>-epic`), open a docs PR (ready, not draft), and link it on the epic with a comment. With `docs_merge: auto` (`python3 tools/haam/haam.py settings`) it merges by itself once its checks pass; otherwise the human merges it.
 
 ## 7. Next step
 Tell the human where the epic stands and what comes next:
-- First, the human merges the brief's docs PR, so other agents (who branch from `main`) can read it.
+- First, the brief's docs PR must reach `main` (the human merges it, or with `docs_merge: auto` it merges by itself), so other agents (who branch from `main`) can read it.
 - **Not decided yet** (stream `idea`): `/assess <epic>` adds effort and feasibility for the whole, then `/decide <epic> approve|park|reject`. Approving the epic approves its idea sub-issues too.
 - **Approved** (stream `feature`): the sub-issues without a spec get one (`/spec <ID>`, or agents via `/work specs`), in the order of the slices table. To have one lead agent build the whole feature on one branch, with a checkpoint per slice and one test for everything, the owner adds the label `mode:epic-build` (`/decide` offers it); then `/work epic <ID>`.
 - **Not sure what the feature should feel like?** `/spike <epic>` builds a throwaway working prototype of it first.

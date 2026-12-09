@@ -25,7 +25,7 @@ Settings → **Rules → Rulesets** → New branch ruleset (ou la protection de 
 - ✅ Exiger un historique linéaire (facultatif, garde l'historique propre)
 - **Liste de contournement :** admins du dépôt uniquement, **pour les pull requests uniquement** (jamais « always » : les agents travaillent sous la connexion d'un humain, souvent un admin, et pourraient sinon pousser directement sur `main`). C'est le contournement d'urgence de niveau 2 décrit dans `docs/process/GATES.md`.
 
-**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge* ; `haam.py github --apply` l'active) : utilisé uniquement par la voie sans UAT, pour les PR dont vous avez marqué les issues `uat:skip`. La porte l'active pour une telle PR avec le secret `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), et GitHub ne fusionne qu'une fois toutes les vérifications requises passées. Si vous exigez des approbations, la voie sans UAT en attend une aussi.
+**Auto-merge** (Settings → General → Pull Requests → *Allow auto-merge* ; `haam.py github --apply` l'active) : utilisé par la voie sans UAT, pour les PR dont vous avez marqué les issues `uat:skip`, et par la voie de la documentation (`docs_merge: auto`), pour les PR de doc faites de fiches d'epic, de specs et d'évaluations. La porte l'active pour une telle PR avec le secret `HAAM_PROJECT_TOKEN` (`docs/process/TRACKER.md`), et GitHub ne fusionne qu'une fois toutes les vérifications requises passées. Si vous exigez des approbations, la voie sans UAT en attend une aussi.
 
 ## 3. Revue de code et sécurité
 

@@ -97,6 +97,7 @@ Le due revisioni AI girano con un solo secret del repository, aggiunto dall'owne
 | `runner` | `github` | `self-hosted`: un repository privato con build pesanti e una macchina che resta accesa | Manutenzione. Mai per i repository pubblici |
 | `deploy` | `github`: `deploy.yml` fa il deploy al merge | `manual`: fai il deploy in un altro modo | `ship` aspetta che tu dica "live" |
 | `deploy_approval` | `each`: ogni deploy aspetta la tua approvazione | `automatic`: il tuo piano non può trattenere i deploy (§1), oppure hai scelto `uat: always` | Una modifica unita va in produzione senza un ultimo sguardo |
+| `docs_merge` | `owner`: fai tu il merge delle PR di sola documentazione (un clic, o `ship`) | `auto`: gli agenti scrivono molti brief di epic, specifiche divise e valutazioni che approvi comunque in chat | Un brief, una specifica o una valutazione arriva su `main` senza un ultimo sguardo (una specifica approvata non può comunque cambiare di nascosto) |
 | `worktree_cleanup` | `after-ship` | `manual`: preferisci fare pulizia dei worktree da te | Spazio su disco |
 | `worktree_dir` | `.claude/worktrees` | una cartella sorella (ad es. `../connect-wt`) quando vuoi le copie degli agenti fuori dal repository | I percorsi in `/work` e `doctor` la seguono |
 | `max_worktrees` | `0`: nessun tetto; le chat riusano comunque i worktree liberi | il numero massimo di chat che usi insieme, in un repository grande (ogni copia con le sue dipendenze occupa gigabyte) | Al tetto, una nuova chat aspetta che uno si liberi |

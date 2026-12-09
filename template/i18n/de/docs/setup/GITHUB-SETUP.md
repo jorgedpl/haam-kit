@@ -25,7 +25,7 @@ Settings → **Rules → Rulesets** → New branch ruleset (oder klassischer Bra
 - ✅ Lineare Historie verlangen (optional, hält die Historie sauber)
 - **Bypass list:** nur Repository-Admins, **nur für Pull Requests** (nie „always“: Agenten arbeiten unter dem Login eines Menschen, oft eines Admins, und könnten sonst direkt auf `main` pushen). Das ist die Notfall-Umgehung der Stufe 2 in `docs/process/GATES.md`.
 
-**Auto-Merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` schaltet es ein): wird nur von der Spur ohne UAT genutzt, für PRs, deren Issues du mit `uat:skip` markiert hast. Das Gate schaltet es für einen solchen PR mit dem Secret `HAAM_PROJECT_TOKEN` ein (`docs/process/TRACKER.md`), und GitHub mergt erst, wenn jeder erforderliche Check bestanden ist. Verlangst du Freigaben, wartet die Spur auch auf eine.
+**Auto-Merge** (Settings → General → Pull Requests → *Allow auto-merge*; `haam.py github --apply` schaltet es ein): wird von der Spur ohne UAT genutzt, für PRs, deren Issues du mit `uat:skip` markiert hast, und von der Doku-Spur (`docs_merge: auto`), für reine Doku-PRs mit Epic-Briefs, Specs und Bewertungen. Das Gate schaltet es für einen solchen PR mit dem Secret `HAAM_PROJECT_TOKEN` ein (`docs/process/TRACKER.md`), und GitHub mergt erst, wenn jeder erforderliche Check bestanden ist. Verlangst du Freigaben, wartet die Spur auch auf eine.
 
 ## 3. Code-Review und Sicherheit
 

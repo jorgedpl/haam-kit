@@ -97,7 +97,8 @@ const github = {
     repos: { getContent: async () => ({ data: { content: Buffer.from(JSON.stringify(Object.assign({ tracker: scenario.tracker,
                  product_owner_github: scenario.owner === undefined ? 'octo-owner' : scenario.owner },
                  scenario.protected ? { protected_paths: scenario.protected } : {},
-                 scenario.uat ? { uat: scenario.uat } : {}))).toString('base64') } }),
+                 scenario.uat ? { uat: scenario.uat } : {},
+                 scenario.docs_merge ? { docs_merge: scenario.docs_merge } : {}))).toString('base64') } }),
              createCommitStatus: async (x) => calls.statuses.push(x), listCommitStatusesForRef: 'statuses' },
   },
 };
@@ -211,6 +212,58 @@ class TestRepository(unittest.TestCase):
         st, desc, calls = gate(event="issues", pr={"labels": ["uat:skip"], "auto_merge": {"x": 1}}, issues={12: []})
         self.assertEqual(st, "failure")
         self.assertEqual(calls["outputs"]["disable"], "7")
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_gate_docs_lane(self):
+        """docs_merge: auto merges a docs-only PR of briefs, specs and assessments; anything that steers agents stays the owner's."""
+        gates = (KIT / ".github/workflows/gates.yml").read_text()
+        script = re.search(r"script: \|\n(.*?)\n\s*- name: ", gates, re.S).group(1)
+        code = GATE_HARNESS.replace("BODY", "\n".join(l[12:] for l in script.splitlines()))
+
+        def gate(**sc):
+            sc.setdefault("tracker", "github")
+            sc.setdefault("issues", {})
+            sc.setdefault("pr", {})
+            sc["pr"]["labels"] = [{"name": n} for n in sc["pr"].get("labels", [])]
+            p = subprocess.run(["node", "-e", code, json.dumps(sc)], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            calls = json.loads(p.stdout)
+            return calls["statuses"][-1]["state"], calls["statuses"][-1]["description"], calls["outputs"]
+
+        brief = [{"filename": "docs/epics/GH-12-onboarding.md"}]
+        lane_files = brief + [{"filename": "docs/specs/GH-13-a.md"}, {"filename": "docs/assessments/GH-14-b.md"}]
+        # Off by default (docs_merge: owner): the gate passes, nothing merges by itself
+        st, desc, out = gate(files=lane_files)
+        self.assertEqual((st, desc, out["enable"]), ("success", "Docs-only change: UAT not required", ""))
+        # On: briefs, specs and assessments merge by themselves, with no issue, label or test needed
+        st, desc, out = gate(files=lane_files, docs_merge="auto")
+        self.assertEqual((st, out["enable"]), ("success", "7"))
+        self.assertIn("merges by itself", desc)
+        # Whatever agents read as rules stays the owner's: still green, but no auto-merge, and the gate says why
+        for f in ("docs/process/LIFECYCLE.md", "docs/product/PRODUCT.md", "docs/decisions/0002-use-x.md",
+                  "docs/templates/feature-spec.md", "AGENTS.md", ".agents/skills/build/SKILL.md", "README.md",
+                  "docs/specsheet.md"):
+            st, desc, out = gate(files=brief + [{"filename": f}], docs_merge="auto")
+            self.assertEqual((st, out["enable"]), ("success", ""), f)
+            self.assertIn("the owner merges it", desc, f)
+        # Moved in from outside the lane: the old path counts too
+        st, desc, out = gate(files=[{"filename": "docs/specs/x.md", "previous_filename": "docs/process/GATES.md"}],
+                             docs_merge="auto")
+        self.assertEqual(out["enable"], "")
+        # The owner's own protected paths, the human-review label, drafts, spikes and Linear: no auto-merge
+        st, desc, out = gate(files=brief, docs_merge="auto", protected=["docs/epics/**"])
+        self.assertEqual(out["enable"], "")
+        self.assertIn("protected areas", desc)
+        for sc in ({"pr": {"labels": ["human-review"]}}, {"pr": {"draft": True}}, {"tracker": "linear"},
+                   {"pr": {"head": {"ref": "spike/12-try", "sha": "s"}}}):
+            st, desc, out = gate(files=brief, docs_merge="auto", **sc)
+            self.assertEqual(out.get("enable", ""), "", sc)
+        # Not tied to the CI and review settings: docs-only PRs skip both anyway
+        st, desc, out = gate(files=brief, docs_merge="auto", review="local", ci="off")
+        self.assertEqual(out["enable"], "7")
+        # A push that adds a file outside the lane turns auto-merge off again
+        st, desc, out = gate(files=brief + [{"filename": "src/app.py"}], docs_merge="auto", pr={"auto_merge": {"x": 1}})
+        self.assertEqual((st, out["disable"]), ("failure", "7"))
 
     def test_protected_path_patterns(self):
         """haam.py's patterns match exactly what the gate's do (the gate decides; the tool tells agents early)."""
@@ -628,7 +681,7 @@ class TestAgentsDoctorDev(ToolTestCase):
         keys = {r["key"]: r for r in res["settings"]}
         for k in ("flow", "uat", "grouping", "ci", "nightly", "review", "runner", "deploy", "deploy_approval",
                   "max_open_prs", "max_in_uat", "max_review_rounds", "max_pr_lines", "worktree_cleanup", "worktree_dir",
-                  "max_worktrees"):
+                  "max_worktrees", "docs_merge"):
             self.assertIn(k, keys)
             self.assertTrue(keys[k]["what"])
             for o in keys[k]["options"]:
@@ -649,6 +702,11 @@ class TestAgentsDoctorDev(ToolTestCase):
         self.run_tool("settings", "--set", "worktree_dir=../agent-wt", "--human", tool=tool)
         self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["worktree_dir"], "../agent-wt")
         self.run_tool("settings", "--set", "max_worktrees=0", "--human", tool=tool)             # 0: no cap
+        self.assertEqual(keys["docs_merge"]["value"], "owner")                                # you merge docs PRs
+        self.run_tool("settings", "--set", "docs_merge=auto", "--human", tool=tool)
+        self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["docs_merge"], "auto")
+        self.assertNotEqual(self.run_tool("settings", "--set", "docs_merge=agents", "--human", tool=tool,
+                                          check=False).returncode, 0)                          # only owner | auto
         self.assertEqual(json.loads((self.proj / "haam.config.json").read_text())["max_worktrees"], 0)
         for bad in ("ci=sometimes", "max_in_uat=0", "nosuch=1"):
             self.assertNotEqual(self.run_tool("settings", "--set", bad, "--human", tool=tool, check=False).returncode, 0, bad)

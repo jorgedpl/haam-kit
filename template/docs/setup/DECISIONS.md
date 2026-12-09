@@ -97,6 +97,7 @@ The two AI reviews run with one repository secret, added by the owner in their o
 | `runner` | `github` | `self-hosted`: a private repository with heavy builds and a machine that stays on | Upkeep. Never for public repositories |
 | `deploy` | `github`: `deploy.yml` deploys on merge | `manual`: you deploy another way | `ship` waits for you to say "live" |
 | `deploy_approval` | `each`: every deploy waits for your approval | `automatic`: your plan can't hold deploys (§1), or you chose `uat: always` | A merged change goes live without a last look |
+| `docs_merge` | `owner`: you merge docs-only PRs (one click, or `ship`) | `auto`: agents write many epic briefs, split specs and assessments that you approve in chat anyway | A brief, spec or assessment reaches `main` without a last look (an approved spec still can't change unnoticed) |
 | `worktree_cleanup` | `after-ship` | `manual`: you'd rather tidy worktrees yourself | Disk space |
 | `worktree_dir` | `.claude/worktrees` | a sibling folder (e.g. `../connect-wt`) when you want agent copies outside the repo | Paths in `/work` and `doctor` follow it |
 | `max_worktrees` | `0`: no cap; chats reuse free worktrees anyway | the most chats you run at once, in a big repository (each copy with its dependencies takes gigabytes) | At the cap a new chat waits for one to free |

@@ -193,7 +193,7 @@ Come fare il triage e scegliere le priorità (livelli, impatto × portata dei bu
 | Contesto di prodotto | `docs/product/PRODUCT.md` | Persone |
 | Mappa dell'architettura | `docs/product/ARCHITECTURE.md` | Gli agenti la tengono aggiornata |
 
-Valutazioni e specifiche vivono sul branch della issue e vengono rilasciate con il codice, così la maggior parte delle issue richiede una PR, non tre. Le PR di sola documentazione (brief delle epic, specifiche divise) costano poco: la CI e le revisioni AI le saltano, e il gate di UAT non si applica.
+Valutazioni e specifiche vivono sul branch della issue e vengono rilasciate con il codice, così la maggior parte delle issue richiede una PR, non tre. Le PR di sola documentazione (brief delle epic, specifiche divise) costano poco: la CI e le revisioni AI le saltano, e il gate di UAT non si applica. Qualcuno deve comunque fare il merge: tu, oppure, con `docs_merge: auto`, GitHub da solo quando la PR contiene solo brief di epic, specifiche e valutazioni (mai `docs/process/`, `docs/product/` o ADR).
 
 ---
 

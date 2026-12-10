@@ -27,7 +27,7 @@ Idea ─► Assess ─► [G1 Decide] ─► Spec ─► [G2 Ready] ─► Build
   - toute modification fusionnée passe toutes les portes, et les prototypes ne sont jamais fusionnés.
 - **Un guide des décisions** ([DECISIONS.md](template/i18n/fr/docs/setup/DECISIONS.md)) : chaque choix qu'une équipe fait en adoptant HAAM, avec une recommandation pour chacun. Il couvre les comptes GitHub et le plan dont vous avez besoin, GitHub Projects ou Linear, les paramètres, comment dimensionner les limites selon votre temps de test, et ce qu'il faut protéger. `/haam-setup` vous guide.
 - **Un guide pour le product manager** ([PRODUCT-MANAGER.md](template/i18n/fr/docs/process/PRODUCT-MANAGER.md)) : rythme quotidien et hebdomadaire, comment trier, règles de priorité avec une matrice impact × portée pour les bugs, tailles saines des files d'attente, le tout avec un agent (`/triage`) ou directement dans GitHub Projects ou Linear.
-- **Des agents en parallèle sans collisions** : ouvrez une nouvelle fenêtre de conversation, tapez `/work bugs`, et l'agent reçoit sa propre copie du projet (un worktree git), prend le bug en tête de liste et le mène jusqu'à votre test. Lancez-en autant que vous voulez, sur un ou plusieurs ordinateurs.
+- **Des agents en parallèle sans collisions** : ouvrez une nouvelle fenêtre de conversation, tapez `/work bugs`, et l'agent reçoit sa propre copie du projet (un worktree git), prend le bug en tête de liste et le mène jusqu'à votre test. Les copies sont réutilisées d'un ticket à l'autre : même un gros dépôt n'est copié qu'une fois par conversation qui travaille en même temps, pas une fois par ticket. Lancez-en autant que vous voulez, sur un ou plusieurs ordinateurs.
 - **Une revue de code où personne ne corrige sa propre copie** : une analyse des secrets avant chaque commit et dans la CI, un audit des dépendances, et deux relecteurs IA indépendants (spec/qualité et sécurité) qui n'ont jamais vu le code s'écrire. Des humains relisent les zones protégées et peuvent trancher contre eux.
 - **Des portes imposées par GitHub**, pas par la confiance : règles de branche, vérifications requises, une porte par label UAT et des approbations de déploiement, pour qu'elles tiennent quel que soit l'agent ou la personne qui pousse.
 - **Une documentation en sept langues :** anglais, espagnol, français, allemand, italien, néerlandais et portugais. Choisissez-en une à l'installation (`install --language es`) et les agents rédigent aussi dans cette langue les specs, les issues, les plans UAT et les messages ; les commandes, les labels et le code restent en anglais.
@@ -96,9 +96,11 @@ Chaque conversation d'agent a son propre dossier, si bien que les conversations 
 
 1. Ouvrez une nouvelle fenêtre de conversation (Claude Code dans VS Code : Cmd/Ctrl+Shift+Esc).
 2. Tapez `/work bugs` (ou `/work features`, `/work specs`, `/work ideas`, ou simplement `/work` ; Codex : `$work`).
-3. L'agent passe dans son propre worktree git, copie les fichiers locaux comme `.env`, réserve l'élément en tête du tableau, le construit et le teste, ouvre la PR et vous remet un plan de test.
+3. L'agent passe dans un worktree git à lui (un libre, réutilisé avec ses dépendances déjà installées, ou un nouveau), copie les fichiers locaux comme `.env`, réserve l'élément en tête du tableau, le construit et le teste, ouvre la PR et vous remet un plan de test.
 
 Répétez pour autant d'agents que vous voulez, sur n'importe quel ordinateur où le projet est cloné. La réservation sur le tableau empêche deux agents de prendre la même issue, que ce soit pour la construire, l'évaluer ou écrire sa spec. Votre propre conversation reste dans le dossier principal pour les idées, les décisions, les tests et les releases.
+
+**Un gros dépôt ?** Chaque worktree est une copie complète du projet avec ses propres dépendances. À chaque passage de relais, l'agent libère son worktree et la conversation suivante le réutilise : le nombre de copies sur un ordinateur suit le nombre de conversations qui travaillent en même temps, pas le nombre de tickets qui attendent votre test. Pour les plafonner, réglez `max_worktrees` (`/haam-settings`) : au plafond, une nouvelle conversation attend et vous dit quelles conversations tiennent les copies.
 
 ## Choisir un outil de suivi
 

@@ -27,7 +27,7 @@ Idea ─► Assess ─► [G1 Decide] ─► Spec ─► [G2 Ready] ─► Build
   - elke wijziging die gemerged wordt, gaat door elke gate, en prototypes worden nooit gemerged.
 - **Een gids voor beslissingen** ([DECISIONS.md](template/i18n/nl/docs/setup/DECISIONS.md)): elke keuze die een team maakt bij het invoeren van HAAM, met een aanbeveling voor elke keuze. Over GitHub-accounts en het abonnement dat je nodig hebt, GitHub Projects of Linear, de instellingen, hoe je de limieten afstemt op je testtijd, en wat je beschermt. `/haam-setup` loopt het met je door.
 - **Een gids voor de product manager** ([PRODUCT-MANAGER.md](template/i18n/nl/docs/process/PRODUCT-MANAGER.md)): dagelijks en wekelijks ritme, hoe je triëert, prioriteitsregels met een matrix van impact × bereik voor bugs, gezonde wachtrijgroottes, te doen met een agent (`/triage`) of direct in GitHub Projects of Linear.
-- **Parallelle agents zonder botsingen**: open een nieuw chatvenster, typ `/work bugs`, en de agent krijgt een eigen kopie van het project (een git worktree), pakt de belangrijkste bug op en werkt die af tot aan jouw test. Draai er zoveel als je wilt, op één computer of op meerdere.
+- **Parallelle agents zonder botsingen**: open een nieuw chatvenster, typ `/work bugs`, en de agent krijgt een eigen kopie van het project (een git worktree), pakt de belangrijkste bug op en werkt die af tot aan jouw test. Kopieën worden van ticket tot ticket hergebruikt, dus zelfs een grote repository wordt één keer gekopieerd per chat die tegelijk werkt, niet één keer per ticket. Draai er zoveel als je wilt, op één computer of op meerdere.
 - **Code review waarbij niemand het eigen huiswerk nakijkt**: een secret-scan voor elke commit en in CI, een dependency-audit, en twee onafhankelijke AI-reviewers (spec/kwaliteit en security) die de code nooit hebben zien schrijven. Mensen reviewen beschermde gebieden en kunnen overrulen.
 - **Gates afgedwongen door GitHub**, niet op vertrouwen: branchregels, verplichte checks, een UAT-labelgate en goedkeuringen voor deploys, zodat ze gelden welke agent of welk persoon er ook pusht.
 - **Docs in zeven talen:** Engels, Spaans, Frans, Duits, Italiaans, Nederlands en Portugees. Kies er een bij de installatie (`install --language es`) en de agents schrijven ook specs, issues, UAT-plannen en berichten in die taal; commando's, labels en code blijven Engels.
@@ -96,9 +96,11 @@ Elke agent-chat krijgt een eigen map, zodat chats nooit elkaars werk overschrijv
 
 1. Open een nieuw chatvenster (Claude Code in VS Code: Cmd/Ctrl+Shift+Esc).
 2. Typ `/work bugs` (of `/work features`, `/work specs`, `/work ideas`, of gewoon `/work`; Codex: `$work`).
-3. De agent gaat naar zijn eigen git worktree, kopieert lokale bestanden zoals `.env`, claimt het bovenste item op het board, bouwt en test het, opent de PR en geeft je een testplan.
+3. De agent gaat naar een eigen git worktree (een vrije, hergebruikt met de afhankelijkheden al geïnstalleerd, of een nieuwe), kopieert lokale bestanden zoals `.env`, claimt het bovenste item op het board, bouwt en test het, opent de PR en geeft je een testplan.
 
 Herhaal dit voor zoveel agents als je wilt, op elke computer waarop het project gecloned is. De claim op het board voorkomt dat twee agents hetzelfde issue oppakken, of het nu is om het te bouwen, te beoordelen of de spec te schrijven. Je eigen chat blijft in de hoofdmap voor ideeën, beslissingen, testen en releases.
+
+**Grote repository?** Elke worktree is een volledige kopie van het project met eigen afhankelijkheden. Bij elke overdracht geeft de agent zijn worktree vrij en hergebruikt de volgende chat hem, dus het aantal kopieën op een computer volgt hoeveel chats tegelijk werken, niet hoeveel tickets op jouw test wachten. Wil je een plafond, stel dan `max_worktrees` in (`/haam-settings`): bij het plafond wacht een nieuwe chat en vertelt je welke chats de kopieën bezetten.
 
 ## Een tracker kiezen
 

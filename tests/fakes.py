@@ -238,7 +238,8 @@ if a[:2] == ["issue", "edit"]:
     save(); sys.exit(0)
 if a[:2] == ["issue", "view"]:
     i = st["issues"].get(a[2]) or {}
-    out({"comments": [{"body": c["body"], "createdAt": c.get("createdAt", "2026-01-01T00:00:00Z")}
+    out({"comments": [{"body": c["body"], "createdAt": c.get("createdAt", "2026-01-01T00:00:00Z"),
+                       "author": {"login": c.get("author") or st.get("me")}}
                       for c in st["comments"] if c["issue"] == int(a[2])],
          "labels": [{"name": x} for x in i.get("labels", [])], "state": i.get("state"), "title": i.get("title")})
 if a[:2] == ["issue", "list"]:
@@ -247,7 +248,7 @@ if a[:2] == ["issue", "list"]:
          if all(x in i["labels"] for x in want) and (state == "all" or i["state"] == state.upper())])
 if a[:2] == ["issue", "comment"]:
     import datetime
-    st["comments"].append({"issue": int(a[2]), "body": opt(a, "--body"),
+    st["comments"].append({"issue": int(a[2]), "body": opt(a, "--body"), "author": st.get("me"),
                            "createdAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
     if st.get("race_claim") and opt(a, "--body", "").startswith("🤖 Claimed by"):
         # another chat's claim lands just before ours
